@@ -177,7 +177,7 @@ Render 可以直接运行 GHCR 中已经构建好的镜像，适合放一个公�
 
 | 项目 | 地址 |
 |------|------|
-| Demo 首页 | [https://codex2api-latest-vu8j.onrender.com](https://codex2api-latest-vu8j.onrender.com) |
+| Demo 首页 | [https://livedemo.codex2api.site](https://livedemo.codex2api.site) |
 | Demo 密码 | `codex2api` |
 
 > Demo 环境仅用于体验管理后台界面和基础功能，请勿上传真实 Refresh Token、Access Token、API Key 或其他敏感信息。
