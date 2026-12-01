@@ -38,7 +38,7 @@ export function LanguageSwitcher() {
         aria-label={`Select language (current: ${currentLang.label})`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className="flex h-8 items-center gap-1.5 rounded-xl border border-border/70 bg-background/80 px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-muted"
+        className="flex items-center gap-1.5 rounded-lg bg-muted/80 px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
         <Globe className="h-4 w-4 text-muted-foreground" />
         <span>{currentLang.short}</span>
