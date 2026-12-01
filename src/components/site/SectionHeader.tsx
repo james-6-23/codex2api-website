@@ -38,7 +38,9 @@ export function SectionHeader({
           </span>
         </div>
       )}
-      <h2 className={cn("text-display-md mb-4 text-foreground md:mb-5", titleClassName)}>{title}</h2>
+      <h2 className={cn("mb-4 font-display text-3xl font-extrabold tracking-tight leading-[1.14] text-foreground sm:text-4xl md:mb-5 md:text-[44px]", titleClassName)}>
+        {title}
+      </h2>
       {subtitle && (
         <p className={cn("mx-auto max-w-3xl text-base text-muted-foreground sm:text-lg md:text-xl", align === "left" && "mx-0", subtitleClassName)}>
           {subtitle}

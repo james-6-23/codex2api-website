@@ -51,17 +51,24 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="border-t border-border bg-card py-12 dark:bg-background md:py-20">
-      <div className="container">
-        <div className="mb-10 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mb-16 md:grid-cols-5 md:gap-12">
+    <footer className="relative overflow-hidden border-t border-border/70 bg-background">
+      {/* Subtle Prism Hairline */}
+      <div className="prism-line h-px w-full opacity-70" />
+
+      <div className="container py-14 md:py-20">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-12">
           {/* Brand Column */}
-          <div className="sm:col-span-2 md:col-span-2">
-            <div className="mb-4 flex items-center gap-2.5">
-              <BrandLogo className="h-8 w-8" />
-              <span className="text-lg font-bold text-foreground">Codex2API</span>
+          <div className="sm:col-span-2 md:col-span-5">
+            <div className="mb-4 flex items-center gap-3">
+              <BrandLogo className="h-9 w-9 rounded-xl" />
+              <div>
+                <div className="font-display text-lg font-extrabold text-foreground">Codex2API</div>
+                <div className="font-mono text-[11px] text-muted-foreground">codex2api.site · MIT Open Source</div>
+              </div>
             </div>
             <p className="mb-6 max-w-sm text-sm leading-relaxed text-muted-foreground">{t.footer.tagline}</p>
-            <div className="flex items-center gap-3">
+
+            <div className="flex items-center gap-2.5">
               {socialLinks.map((social) => (
                 <a
                   key={social.label}
@@ -69,9 +76,10 @@ export function SiteFooter() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                 >
-                  <social.icon className="h-4 w-4" />
+                  <social.icon className="h-3.5 w-3.5" />
+                  <span>{social.label}</span>
                 </a>
               ))}
             </div>
@@ -79,15 +87,15 @@ export function SiteFooter() {
 
           {/* Link Columns */}
           {sections.map((section) => (
-            <div key={section.title}>
-              <h4 className="mb-4 font-semibold text-foreground">{section.title}</h4>
+            <div key={section.title} className="md:col-span-2 lg:col-span-2">
+              <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-foreground">{section.title}</h4>
               <ul className="space-y-3">
                 {section.links.map((link) => (
                   <li key={link.label}>
                     {link.internal ? (
                       <Link
                         to={getLocalizedPath(link.href, language)}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                        className="text-sm text-muted-foreground transition-colors hover:text-primary"
                       >
                         {link.label}
                       </Link>
@@ -96,7 +104,7 @@ export function SiteFooter() {
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                        className="text-sm text-muted-foreground transition-colors hover:text-primary"
                       >
                         {link.label}
                       </a>
@@ -108,11 +116,14 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="flex flex-col items-start justify-between gap-3 border-t border-border pt-8 sm:items-center md:flex-row">
-          <p className="text-sm text-muted-foreground">
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-7 sm:flex-row sm:items-center">
+          <p className="text-xs text-muted-foreground sm:text-sm">
             {t.footer.copyright.replace("{year}", String(new Date().getFullYear()))}
           </p>
-          <p className="text-sm text-muted-foreground">{t.footer.madeWith}</p>
+          <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span>{t.footer.madeWith}</span>
+          </div>
         </div>
       </div>
     </footer>

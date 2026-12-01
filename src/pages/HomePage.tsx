@@ -1,7 +1,7 @@
 import { HeroSection } from "@/components/home/HeroSection";
-import { ChannelsSection } from "@/components/home/ChannelsSection";
-import { FeaturesSection } from "@/components/home/FeaturesSection";
 import { DemoSection } from "@/components/home/DemoSection";
+import { FeaturesSection } from "@/components/home/FeaturesSection";
+import { ChannelsSection } from "@/components/home/ChannelsSection";
 import { TechSection } from "@/components/home/TechSection";
 import { FAQSection } from "@/components/home/FAQSection";
 import { CTASection } from "@/components/home/CTASection";
@@ -12,9 +12,9 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       <main>
         <HeroSection />
-        <ChannelsSection />
-        <FeaturesSection />
         <DemoSection />
+        <FeaturesSection />
+        <ChannelsSection />
         <TechSection />
         <FAQSection />
         <CTASection />

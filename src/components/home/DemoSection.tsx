@@ -1,14 +1,13 @@
 import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, Camera, KeyRound, LayoutDashboard, MonitorPlay, Users } from "lucide-react";
+import { Activity, Camera, KeyRound, LayoutDashboard, MonitorPlay, Sparkles, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/useLanguage";
-import { SectionHeader } from "@/components/site/SectionHeader";
 import { ConsoleWindow } from "@/components/console/ConsoleWindow";
 import type { ConsoleScene } from "@/components/console/demoData";
 
 export function DemoSection() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [viewMode, setViewMode] = useState<"interactive" | "screenshots">("interactive");
   const [activeScene, setActiveScene] = useState<ConsoleScene>("dashboard");
   const [request, setRequest] = useState<{ scene: ConsoleScene; nonce: number }>();
@@ -28,132 +27,129 @@ export function DemoSection() {
     { id: "accounts", label: t.demo.tabs.accounts, icon: Users },
     { id: "scheduler", label: t.demo.tabs.scheduler, icon: Activity },
     { id: "apikeys", label: t.demo.tabs.apikeys, icon: KeyRound },
+    { id: "studio", label: language === "zh" ? "生图与防护" : "Studio & Guard", icon: Sparkles },
   ];
 
   const shots = t.demo.screenshotCaptions;
   const currentShot = shots[activeShot] ?? shots[0];
 
   return (
-    <section id="demo" className="section-y overflow-hidden bg-muted/40">
-      <div className="container">
-        <SectionHeader
-          title={t.demo.title}
-          subtitle={t.demo.subtitle}
-          className="mb-8 md:mb-12"
+    <section id="demo" className="relative pb-20 pt-2 md:pb-28">
+      <div className="container max-w-6xl">
+        {/* Elevated Prism-Halo Showcase Frame */}
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.6 }}
+          className="relative"
         >
-          {/* Mode Switcher */}
-          <div className="mt-6 inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setViewMode("interactive")}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-all",
-                viewMode === "interactive"
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <MonitorPlay className="h-4 w-4" />
-              {t.demo.modeInteractive}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("screenshots")}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-all",
-                viewMode === "screenshots"
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Camera className="h-4 w-4" />
-              {t.demo.modeScreenshots}
-            </button>
-          </div>
-        </SectionHeader>
+          {/* Ambient Prism Glow */}
+          <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[36px] bg-gradient-to-r from-blue-500/20 via-cyan-400/15 to-violet-500/20 blur-3xl dark:from-blue-500/25 dark:via-cyan-400/15 dark:to-violet-500/25" />
 
-        {viewMode === "interactive" ? (
-          <>
-            {/* Interactive Scene Tabs */}
-            <div className="mb-6 flex justify-center md:mb-8">
-              <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1.5 shadow-sm md:gap-2 md:p-2">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => jumpScene(tab.id)}
-                    aria-pressed={activeScene === tab.id}
-                    className={cn(
-                      "flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all md:px-5 md:py-2.5",
-                      activeScene === tab.id
-                        ? "bg-primary text-primary-foreground shadow-md"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <tab.icon className="h-4 w-4" />
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
+          <div className="overflow-hidden rounded-[26px] border border-border/90 bg-card/90 p-2 shadow-2xl backdrop-blur-xl sm:p-3">
+            {/* Integrated Stage Control Bar */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/50 px-3 py-2 sm:px-4">
+              {/* Left: Mode Toggle */}
+              <div className="inline-flex rounded-xl border border-border/80 bg-background p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("interactive")}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                    viewMode === "interactive"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <MonitorPlay className="h-3.5 w-3.5" />
+                  {t.demo.modeInteractive}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("screenshots")}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                    viewMode === "screenshots"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  {t.demo.modeScreenshots}
+                </button>
               </div>
+
+              {/* Right: Scene Pills or Screenshot Picker */}
+              {viewMode === "interactive" ? (
+                <div className="flex max-w-full items-center gap-1 overflow-x-auto">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => jumpScene(tab.id)}
+                      className={cn(
+                        "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                        activeScene === tab.id
+                          ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-border"
+                          : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                      )}
+                    >
+                      <tab.icon className="h-3.5 w-3.5" />
+                      <span>{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex max-w-full items-center gap-1 overflow-x-auto">
+                  {shots.map((shot, idx) => (
+                    <button
+                      key={shot.file}
+                      type="button"
+                      onClick={() => setActiveShot(idx)}
+                      className={cn(
+                        "shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all",
+                        activeShot === idx
+                          ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-border"
+                          : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                      )}
+                    >
+                      {shot.title}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.55 }}
-              className="relative mx-auto w-full max-w-[1040px]"
-            >
-              <div className="absolute -inset-3 rounded-3xl bg-gradient-to-r from-blue-500/15 via-cyan-500/10 to-violet-500/15 blur-3xl" />
+            {/* Stage Viewport */}
+            {viewMode === "interactive" ? (
               <ConsoleWindow
                 request={request}
                 onSceneChange={handleSceneChange}
-                className="relative h-[620px] rounded-2xl border border-border shadow-2xl md:h-[640px]"
+                className="h-[600px] rounded-2xl border border-border/80 md:h-[630px]"
               />
-            </motion.div>
-          </>
-        ) : (
-          <div className="mx-auto max-w-[1040px]">
-            {/* Screenshot Picker Pills */}
-            <div className="mb-6 flex flex-wrap justify-center gap-2">
-              {shots.map((shot, idx) => (
-                <button
-                  key={shot.file}
-                  type="button"
-                  onClick={() => setActiveShot(idx)}
-                  className={cn(
-                    "rounded-lg border px-3.5 py-2 text-xs font-medium transition-all sm:text-sm",
-                    activeShot === idx
-                      ? "border-primary bg-primary text-primary-foreground shadow"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                  )}
-                >
-                  {shot.title}
-                </button>
-              ))}
-            </div>
-
-            {/* Active Screenshot Frame */}
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-              <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
-                <div>
-                  <div className="text-sm font-semibold text-foreground">{currentShot.title}</div>
-                  <div className="text-xs text-muted-foreground">{currentShot.desc}</div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-border/80 bg-background">
+                <div className="flex items-center justify-between border-b border-border/70 bg-muted/30 px-4 py-2.5">
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">{currentShot.title}</div>
+                    <div className="text-xs text-muted-foreground">{currentShot.desc}</div>
+                  </div>
+                  <span className="hidden rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground sm:inline">
+                    /admin/ · {currentShot.file}
+                  </span>
                 </div>
-                <span className="hidden rounded-md bg-background px-2.5 py-1 font-mono text-xs text-muted-foreground sm:inline">
-                  {currentShot.file}
-                </span>
+                <div className="bg-slate-950/5 p-2 sm:p-4 dark:bg-black/30">
+                  <img
+                    src={`/screenshots/${currentShot.file}`}
+                    alt={currentShot.title}
+                    className="w-full rounded-xl border border-border/70 object-cover shadow-md"
+                  />
+                </div>
               </div>
-              <div className="bg-slate-950/5 p-2 sm:p-4 dark:bg-black/30">
-                <img
-                  src={`/screenshots/${currentShot.file}`}
-                  alt={currentShot.title}
-                  className="w-full rounded-xl border border-border/60 object-cover shadow-md"
-                />
-              </div>
-            </div>
+            )}
           </div>
-        )}
+        </motion.div>
       </div>
     </section>
   );

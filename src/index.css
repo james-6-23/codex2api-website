@@ -2,118 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Codex2API Design System — Editorial surface rhythm + frosted glass azure/cyan brand palette */
+/* Codex2API Luminous Prism Design System — inspired by its 3D frosted glass azure/cyan/violet mark */
 
 @layer base {
   :root {
-    /* Brand Primary - Codex2API Electric Cobalt */
-    --primary: 217 88% 53%;
+    --primary: 221 89% 54%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary - Soft Ice Slate */
-    --secondary: 215 26% 91%;
-    --secondary-foreground: 222 28% 18%;
+    --secondary: 220 20% 94%;
+    --secondary-foreground: 224 32% 14%;
 
-    /* Background & Foreground - Refined Warm Porcelain */
-    --background: 216 28% 96%;
-    --foreground: 222 30% 13%;
+    --background: 225 33% 98%;
+    --foreground: 224 35% 11%;
 
-    /* Card - Crisp Elevated Surface */
     --card: 0 0% 100%;
-    --card-foreground: 222 30% 13%;
+    --card-foreground: 224 35% 11%;
 
-    /* Popover */
     --popover: 0 0% 100%;
-    --popover-foreground: 222 30% 13%;
+    --popover-foreground: 224 35% 11%;
 
-    /* Muted */
-    --muted: 215 24% 92%;
-    --muted-foreground: 218 14% 42%;
+    --muted: 220 22% 94%;
+    --muted-foreground: 220 13% 44%;
 
-    /* Accent */
-    --accent: 214 28% 90%;
-    --accent-foreground: 222 30% 13%;
+    --accent: 220 26% 93%;
+    --accent-foreground: 224 35% 11%;
 
-    /* Destructive */
     --destructive: 0 74% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Border, Input, Ring */
-    --border: 216 20% 86%;
-    --input: 216 20% 86%;
-    --ring: 217 88% 53%;
+    --border: 220 18% 89%;
+    --input: 220 18% 89%;
+    --ring: 221 89% 54%;
 
-    /* Radius */
-    --radius: 0.75rem;
+    --radius: 0.875rem;
 
-    /* Functional Colors */
-    --success: 152 69% 38%;
+    --success: 156 72% 38%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 46%;
     --warning-foreground: 0 0% 100%;
-    --info: 204 86% 48%;
+    --info: 192 88% 42%;
     --info-foreground: 0 0% 100%;
 
-    /* Secondary Brand Accent - Cyan-Violet Glass Harmony */
-    --accent-warm: 190 82% 42%;
+    --accent-warm: 262 82% 58%;
     --accent-warm-foreground: 0 0% 100%;
 
-    /* Syntax highlighting */
     --syntax-function: 266 66% 56%;
   }
 
   .dark {
-    /* Brand Primary - Luminous Sky Cobalt */
-    --primary: 212 94% 60%;
-    --primary-foreground: 224 30% 10%;
+    --primary: 213 96% 62%;
+    --primary-foreground: 226 38% 8%;
 
-    /* Secondary */
-    --secondary: 223 20% 17%;
-    --secondary-foreground: 214 24% 90%;
+    --secondary: 226 24% 14%;
+    --secondary-foreground: 216 28% 92%;
 
-    /* Background & Foreground - Deep Obsidian Slate */
-    --background: 224 28% 9%;
-    --foreground: 214 24% 93%;
+    --background: 228 38% 5%;
+    --foreground: 215 28% 94%;
 
-    /* Card - Elevated Dark Glass */
-    --card: 224 24% 13%;
-    --card-foreground: 214 24% 93%;
+    --card: 226 30% 9%;
+    --card-foreground: 215 28% 94%;
 
-    /* Popover */
-    --popover: 224 26% 11%;
-    --popover-foreground: 214 24% 93%;
+    --popover: 226 32% 8%;
+    --popover-foreground: 215 28% 94%;
 
-    /* Muted */
-    --muted: 223 20% 16%;
-    --muted-foreground: 216 14% 60%;
+    --muted: 226 24% 13%;
+    --muted-foreground: 218 16% 60%;
 
-    /* Accent */
-    --accent: 223 20% 19%;
-    --accent-foreground: 214 24% 93%;
+    --accent: 226 24% 16%;
+    --accent-foreground: 215 28% 94%;
 
-    /* Destructive */
-    --destructive: 0 65% 50%;
+    --destructive: 0 65% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Border, Input, Ring */
-    --border: 223 18% 20%;
-    --input: 223 18% 20%;
-    --ring: 212 94% 60%;
+    --border: 224 22% 16%;
+    --input: 224 22% 16%;
+    --ring: 213 96% 62%;
 
-    /* Secondary Brand Accent */
-    --accent-warm: 188 80% 48%;
-    --accent-warm-foreground: 224 30% 10%;
+    --accent-warm: 265 86% 68%;
+    --accent-warm-foreground: 226 38% 8%;
 
-    /* Functional Colors */
-    --success: 152 64% 48%;
+    --success: 156 68% 48%;
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 58%;
     --warning-foreground: 0 0% 10%;
-    --info: 204 90% 62%;
+    --info: 192 92% 54%;
     --info-foreground: 0 0% 100%;
 
-    /* Syntax highlighting */
-    --syntax-function: 270 76% 70%;
+    --syntax-function: 270 78% 72%;
   }
 }
 
@@ -127,13 +102,17 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     overflow-x: clip;
   }
 
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', -apple-system, sans-serif;
+  }
+
   code, pre {
-    font-family: 'Fira Code', 'JetBrains Mono', 'SF Mono', monospace;
+    font-family: 'JetBrains Mono', 'SF Mono', monospace;
   }
 }
 
@@ -165,13 +144,13 @@
   }
 
   .dark .codex-console-demo {
-    --console-bg: #0f1420;
-    --console-sidebar: #131927;
-    --console-surface: #171f30;
-    --console-subtle: #1f293d;
-    --console-selected: rgba(59, 130, 246, 0.18);
+    --console-bg: #0a0f1c;
+    --console-sidebar: #0e1424;
+    --console-surface: #121a2d;
+    --console-subtle: #1a243b;
+    --console-selected: rgba(59, 130, 246, 0.2);
     --console-selected-text: #93c5fd;
-    --console-border: #253147;
+    --console-border: #1f2b42;
     --console-fg: #f1f5f9;
     --console-fg2: #cbd5e1;
     --console-fg3: #94a3b8;
@@ -197,64 +176,112 @@
     display: none;
   }
 
-  /* Glass Effect */
-  .glass {
-    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+  /* Prism Aurora Mesh Backdrop */
+  .prism-mesh {
+    background:
+      radial-gradient(ellipse 65% 50% at 50% -10%, rgba(37, 99, 235, 0.16), transparent 65%),
+      radial-gradient(ellipse 45% 40% at 15% 20%, rgba(6, 182, 212, 0.12), transparent 60%),
+      radial-gradient(ellipse 45% 40% at 85% 18%, rgba(139, 92, 246, 0.13), transparent 60%);
   }
 
-  /* Gradient Text - Brand Azure to Cyan */
+  .dark .prism-mesh {
+    background:
+      radial-gradient(ellipse 70% 50% at 50% -12%, rgba(59, 130, 246, 0.24), transparent 65%),
+      radial-gradient(ellipse 45% 40% at 12% 20%, rgba(34, 211, 238, 0.14), transparent 60%),
+      radial-gradient(ellipse 45% 40% at 88% 18%, rgba(167, 139, 250, 0.18), transparent 60%);
+  }
+
+  /* Bento Glass Card */
+  .bento-card {
+    @apply relative overflow-hidden rounded-3xl border border-border/80 bg-card/85 backdrop-blur-md transition-all duration-300;
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 12px 32px -16px rgba(15, 23, 42, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  .dark .bento-card {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      0 16px 40px -20px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .bento-card:hover {
+    @apply border-primary/40;
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 20px 44px -18px rgba(37, 99, 235, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .dark .bento-card:hover {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 24px 50px -20px rgba(59, 130, 246, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* Prism Gradient Text */
   .gradient-text {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(217 91% 56%) 0%, hsl(190 85% 44%) 55%, hsl(265 80% 62%) 100%);
+    background-image: linear-gradient(115deg, #2563eb 0%, #06b6d4 48%, #8b5cf6 100%);
   }
 
-  /* Hero Gradient - Matches 3D Glass Logo (Azure -> Cyan -> Subtle Indigo) */
+  .dark .gradient-text {
+    background-image: linear-gradient(115deg, #60a5fa 0%, #22d3ee 48%, #c084fc 100%);
+  }
+
+  /* Hero Gradient Button */
   .hero-gradient {
-    background: linear-gradient(135deg, hsl(217 88% 52%) 0%, hsl(197 86% 44%) 58%, hsl(252 72% 58%) 100%);
+    background: linear-gradient(125deg, #2563eb 0%, #0284c7 52%, #7c3aed 100%);
   }
 
-  /* Grid Background - Theme Compatible */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, hsl(var(--border) / 0.55) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border) / 0.55) 1px, transparent 1px);
-    background-size: 60px 60px;
+  /* Subtle Dot Matrix Background (replaces heavy grid) */
+  .bg-dots-subtle {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.12) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Hairline Prism Top Rule */
+  .prism-line {
+    background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.5) 28%, rgba(6, 182, 212, 0.65) 52%, rgba(139, 92, 246, 0.5) 76%, transparent 100%);
   }
 
   /* Text Display Sizes */
   .text-display-xl {
-    @apply text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight leading-tight;
-  }
-
-  .text-display-lg {
-    @apply text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-tight;
+    @apply font-display text-4xl font-extrabold tracking-tight leading-[1.08] sm:text-5xl md:text-6xl lg:text-[68px];
   }
 
   .text-display-md {
-    @apply text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight;
+    @apply font-display text-3xl font-bold tracking-tight leading-[1.14] sm:text-4xl md:text-[44px];
   }
 
   .text-display-sm {
-    @apply text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight;
+    @apply font-display text-2xl font-bold tracking-tight leading-[1.2] sm:text-3xl md:text-4xl;
   }
 
-  /* Standard vertical padding for full-width homepage sections */
   .section-y {
     @apply py-16 sm:py-20 md:py-28;
   }
+}
 
-  /* Section Card */
-  .section-card {
-    @apply bg-card border border-border rounded-2xl shadow-lg;
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -36;
   }
 }
 
-/* Prism.js Theme - Custom */
+.animate-flow-dash {
+  animation: flow-dash 1.8s linear infinite;
+}
+
+/* Prism.js Syntax Highlighting */
 code[class*="language-"],
 pre[class*="language-"] {
   color: hsl(var(--foreground));
   text-shadow: none;
-  font-family: 'Fira Code', 'JetBrains Mono', 'SF Mono', monospace;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
   direction: ltr;
   text-align: left;
   white-space: pre;

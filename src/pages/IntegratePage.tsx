@@ -117,7 +117,9 @@ export default function IntegratePage() {
             <span className="mb-4 inline-block rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
               {t.integratePage.badge}
             </span>
-            <h1 className="text-display-md mb-4 text-foreground">{t.integratePage.title}</h1>
+            <h1 className="mb-4 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl md:text-5xl">
+              {t.integratePage.title}
+            </h1>
             <p className="mx-auto max-w-3xl text-base text-muted-foreground sm:text-lg">{t.integratePage.subtitle}</p>
           </motion.div>
 

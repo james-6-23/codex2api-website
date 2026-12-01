@@ -3,10 +3,9 @@ import { motion } from "framer-motion";
 import { Activity, Check, Copy, Database, Network, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/useLanguage";
 import { cn } from "@/lib/utils";
-import { MacOsWindowBar } from "@/components/site/MacOsWindowBar";
+import { SectionHeader } from "@/components/site/SectionHeader";
 
 const techIcons = [Activity, Network, ShieldCheck, Database];
-const techColors = ["bg-primary", "bg-info", "bg-success", "bg-warning"];
 
 interface CodeLine {
   text: string;
@@ -18,10 +17,9 @@ const CODE_SNIPPETS: Record<string, CodeLine[]> = {
     { text: "# One-click 6-step interactive deployment wizard" },
     { text: "bash <(curl -sSL https://raw.githubusercontent.com/james-6-23/codex2api/main/deploy.sh)", changed: true },
     { text: "" },
-    { text: "# Or launch the standard PostgreSQL 18 + Redis 7 stack directly" },
+    { text: "# Or launch the standard PostgreSQL 18 + Redis 7 stack" },
     { text: "git clone https://github.com/james-6-23/codex2api.git && cd codex2api" },
-    { text: "cp .env.example .env" },
-    { text: "docker compose pull && docker compose up -d", changed: true },
+    { text: "cp .env.example .env && docker compose pull && docker compose up -d", changed: true },
     { text: "# Admin Console -> http://localhost:8080/admin/" },
   ],
   codex: [
@@ -58,55 +56,49 @@ const CODE_SNIPPETS: Record<string, CodeLine[]> = {
 
 export function TechSection() {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState("deploy");
+  const [activeTab, setActiveTab] = useState("codex");
   const [copied, setCopied] = useState(false);
 
   const currentTab = t.tech.tabs.find((tab) => tab.id === activeTab) ?? t.tech.tabs[0];
-  const lines = CODE_SNIPPETS[activeTab] ?? CODE_SNIPPETS.deploy;
+  const lines = CODE_SNIPPETS[activeTab] ?? CODE_SNIPPETS.codex;
 
   const handleCopy = () => {
-    const raw = lines.map((l) => l.text).join("\n");
-    navigator.clipboard?.writeText(raw).then(() => {
+    navigator.clipboard?.writeText(lines.map((l) => l.text).join("\n")).then(() => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     });
   };
 
   return (
-    <section id="principles" className="section-y scroll-mt-16 bg-background">
-      <div className="container">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Left: Interactive Code Spotlight */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55 }}
-            className="min-w-0"
-          >
-            <div className="mb-5">
-              <span className="inline-block rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                {t.tech.badge}
-              </span>
-            </div>
+    <section id="principles" className="section-y scroll-mt-20 bg-background">
+      <div className="container max-w-6xl">
+        <SectionHeader
+          badge={t.tech.badge}
+          title={t.tech.title}
+          subtitle={t.tech.description}
+          className="mb-12 md:mb-14"
+        />
 
-            <h2 className="text-display-sm mb-4 text-foreground md:mb-5">{t.tech.title}</h2>
-            <p className="mb-6 text-base leading-relaxed text-muted-foreground md:mb-8 md:text-lg">
-              {t.tech.description}
-            </p>
-
-            {/* Snippet Tabs */}
-            <div className="mb-3 flex flex-wrap gap-1.5">
+        {/* Top Full-Width Sleek IDE Panel */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="overflow-hidden rounded-3xl border border-slate-800 bg-[#080d1a] shadow-2xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center gap-1.5">
               {t.tech.tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm",
+                    "rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors",
                     activeTab === tab.id
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "bg-muted text-muted-foreground hover:text-foreground",
+                      ? "bg-primary/20 text-sky-300 ring-1 ring-primary/40"
+                      : "text-slate-400 hover:bg-white/5 hover:text-slate-200",
                   )}
                 >
                   {tab.label}
@@ -114,73 +106,66 @@ export function TechSection() {
               ))}
             </div>
 
-            {/* Dark macOS Code Block */}
-            <div className="max-w-full overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] shadow-xl">
-              <div className="flex items-center justify-between border-b border-white/10 bg-[#161b22] px-4 py-3">
-                <MacOsWindowBar size="sm">
-                  <span className="ml-2 font-mono text-xs text-slate-400">{currentTab.filename}</span>
-                </MacOsWindowBar>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copied ? t.common.copied : t.common.copy}</span>
-                </button>
-              </div>
-              <pre className="overflow-x-auto py-4 text-xs md:py-5 md:text-sm">
-                <code className="block min-w-max font-mono">
-                  {lines.map((line, index) => (
-                    <span
-                      key={index}
-                      className={
-                        line.changed
-                          ? "block border-l-2 border-sky-400 bg-sky-400/10 px-4 text-sky-200 md:px-6"
-                          : "block border-l-2 border-transparent px-4 text-slate-400 md:px-6"
-                      }
-                    >
-                      {line.text || " "}
-                    </span>
-                  ))}
-                </code>
-              </pre>
+            <div className="flex items-center gap-3">
+              <span className="hidden font-mono text-xs text-slate-500 sm:inline">{currentTab.filename}</span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copied ? t.common.copied : t.common.copy}</span>
+              </button>
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">{t.tech.codeNote}</p>
-          </motion.div>
+          </div>
 
-          {/* Right: 4 Engineering Pillars */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55, delay: 0.15 }}
-            className="min-w-0 space-y-6 md:space-y-8"
-          >
-            {t.tech.features.map((feature, index) => {
-              const Icon = techIcons[index] ?? Activity;
-              const color = techColors[index] ?? "bg-primary";
-
-              return (
-                <motion.div
-                  key={feature.title}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.45, delay: 0.08 * index }}
-                  className="flex gap-4 rounded-2xl border border-transparent p-2 transition-colors hover:border-border/60 hover:bg-card/60"
+          <pre className="overflow-x-auto py-5 text-xs sm:text-sm">
+            <code className="block min-w-max font-mono">
+              {lines.map((line, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    "flex items-center px-4 leading-7 sm:px-6",
+                    line.changed
+                      ? "border-l-2 border-cyan-400 bg-cyan-400/[0.08] text-sky-100"
+                      : "border-l-2 border-transparent text-slate-400",
+                  )}
                 >
-                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${color} text-white shadow-md`}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h3 className="mb-1.5 text-lg font-semibold text-foreground md:text-xl">{feature.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground md:text-base">{feature.description}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
+                  <span className="mr-5 w-5 select-none text-right text-xs text-slate-600">{idx + 1}</span>
+                  <span>{line.text || " "}</span>
+                </div>
+              ))}
+            </code>
+          </pre>
+
+          <div className="border-t border-white/10 bg-white/[0.02] px-5 py-3 text-xs text-slate-400">
+            {t.tech.codeNote}
+          </div>
+        </motion.div>
+
+        {/* Bottom 2x2 Architecture Pillar Grid */}
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          {t.tech.features.map((feature, index) => {
+            const Icon = techIcons[index] ?? Activity;
+            return (
+              <motion.div
+                key={feature.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: index * 0.06 }}
+                className="bento-card flex gap-4 p-6"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-foreground md:text-lg">{feature.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>
