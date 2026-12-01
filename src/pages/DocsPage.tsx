@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, ChevronLeft, ChevronRight, Edit, Menu, Search, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, scrollToAnchor, slugify } from "@/lib/utils";
 import { useLanguage } from "@/i18n/useLanguage";
 import { SITE_LINKS } from "@/lib/constants";
-import { DOC_ITEMS, fetchDocMarkdown, getDocSummary, getDocTitle, type DocItem } from "@/content/docs";
+import { DOC_ITEMS, SIDEBAR_DOC_ITEMS, fetchDocMarkdown, getDocSummary, getDocTitle, type DocItem } from "@/content/docs";
 import { MarkdownRenderer } from "@/components/docs/MarkdownRenderer";
 import { TableOfContents } from "@/components/docs/TableOfContents";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -28,6 +28,7 @@ export default function DocsPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pendingAnchorRef = useRef<string | null>(null);
 
   useEffect(() => {
     const paramDoc = searchParams.get("doc");
@@ -46,6 +47,13 @@ export default function DocsPage() {
         if (!active) return;
         setContent(md);
         setLoading(false);
+        const anchor = pendingAnchorRef.current;
+        pendingAnchorRef.current = null;
+        if (anchor) {
+          window.requestAnimationFrame(() => scrollToAnchor(slugify(anchor), 96));
+        } else {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -53,7 +61,6 @@ export default function DocsPage() {
         setLoading(false);
       });
 
-    window.scrollTo({ top: 0, behavior: "auto" });
     return () => {
       active = false;
     };
@@ -73,22 +80,27 @@ export default function DocsPage() {
   }, []);
 
   const selectDoc = useCallback(
-    (docId: string) => {
+    (docId: string, anchor?: string) => {
+      if (docId === activeDocId && anchor) {
+        scrollToAnchor(slugify(anchor), 96);
+        return;
+      }
+      pendingAnchorRef.current = anchor ?? null;
       setActiveDocId(docId);
       setSearchParams({ doc: docId }, { replace: true });
       setSearchOpen(false);
       setMobileMenuOpen(false);
     },
-    [setSearchParams],
+    [activeDocId, setSearchParams],
   );
 
   const activeDoc = useMemo(
     () => DOC_ITEMS.find((d) => d.id === activeDocId) ?? DOC_ITEMS[0],
     [activeDocId],
   );
-  const currentIndex = DOC_ITEMS.findIndex((d) => d.id === activeDoc.id);
-  const prevDoc = currentIndex > 0 ? DOC_ITEMS[currentIndex - 1] : null;
-  const nextDoc = currentIndex < DOC_ITEMS.length - 1 ? DOC_ITEMS[currentIndex + 1] : null;
+  const currentIndex = SIDEBAR_DOC_ITEMS.findIndex((d) => d.id === activeDoc.id);
+  const prevDoc = currentIndex > 0 ? SIDEBAR_DOC_ITEMS[currentIndex - 1] : null;
+  const nextDoc = currentIndex >= 0 && currentIndex < SIDEBAR_DOC_ITEMS.length - 1 ? SIDEBAR_DOC_ITEMS[currentIndex + 1] : null;
 
   const filteredSearch = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -106,7 +118,7 @@ export default function DocsPage() {
   const sidebarContent = (
     <nav className="space-y-6">
       {CATEGORY_ORDER.map((cat) => {
-        const items = DOC_ITEMS.filter((d) => d.category === cat);
+        const items = SIDEBAR_DOC_ITEMS.filter((d) => d.category === cat);
         return (
           <div key={cat}>
             <h4 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -234,9 +246,9 @@ export default function DocsPage() {
                 ) : (
                   <MarkdownRenderer
                     content={content}
-                    onDocLink={(docId) => {
+                    onDocLink={(docId, anchor) => {
                       if (DOC_ITEMS.some((d) => d.id === docId)) {
-                        selectDoc(docId);
+                        selectDoc(docId, anchor);
                       }
                     }}
                   />

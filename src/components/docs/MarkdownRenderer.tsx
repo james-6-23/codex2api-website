@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { isValidElement, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Check, Copy } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, scrollToAnchor, slugify } from "@/lib/utils";
 import { rehypeHeadingIds } from "@/lib/headings";
+import { SITE_LINKS } from "@/lib/constants";
+import { MermaidDiagram } from "./MermaidDiagram";
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-  onDocLink?: (docId: string) => void;
+  onDocLink?: (docId: string, anchor?: string) => void;
 }
 
 type PrismModule = typeof import("prismjs");
@@ -20,6 +22,8 @@ const normalizeLanguage = (lang: string) => {
   if (["sh", "shell", "zsh", "terminal"].includes(l)) return "bash";
   if (l === "py") return "python";
   if (l === "yml") return "yaml";
+  if (["env", "dotenv", "properties"].includes(l)) return "ini";
+  if (l === "md") return "markdown";
   return l;
 };
 
@@ -46,6 +50,9 @@ const loaders: Record<string, () => Promise<unknown>> = {
   python: () => import("prismjs/components/prism-python"),
   nginx: () => import("prismjs/components/prism-nginx"),
   docker: () => import("prismjs/components/prism-docker"),
+  http: () => import("prismjs/components/prism-http"),
+  ini: () => import("prismjs/components/prism-ini"),
+  markdown: () => import("prismjs/components/prism-markdown"),
 };
 
 async function loadLang(language: string) {
@@ -67,7 +74,7 @@ function CodeBlock({ className, children }: { className?: string; children: stri
   useEffect(() => {
     let active = true;
     const el = codeRef.current;
-    if (!el) return;
+    if (!el || language === "text") return;
 
     loadPrismCore()
       .then(async (Prism) => {
@@ -140,24 +147,50 @@ export function MarkdownRenderer({ content, className, onDocLink }: MarkdownRend
           ),
           p: ({ children }) => <p className="mb-4 leading-7 text-muted-foreground">{children}</p>,
           a: ({ href, children }) => {
-            const docMatch = href && !href.startsWith("http") ? href.match(/^(?:\.\/|docs\/)?([A-Za-z0-9_-]+)\.md(?:#.*)?$/) : null;
-            if (docMatch && onDocLink) {
+            if (href?.startsWith("#")) {
+              const targetId = slugify(decodeURIComponent(href.slice(1)));
               return (
                 <button
                   type="button"
-                  onClick={() => onDocLink(docMatch[1])}
+                  onClick={() => scrollToAnchor(targetId, 96)}
                   className="inline text-left text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
                 >
                   {children}
                 </button>
               );
             }
+
+            // Internal docs/*.md link (with optional #anchor)
+            const docMatch =
+              href && !href.startsWith("http") && !href.startsWith("../")
+                ? href.match(/^(?:\.\/|docs\/)?([A-Za-z0-9_-]+)\.md(?:#(.*))?$/)
+                : null;
+            if (docMatch && onDocLink) {
+              const anchor = docMatch[2] ? decodeURIComponent(docMatch[2]) : undefined;
+              return (
+                <button
+                  type="button"
+                  onClick={() => onDocLink(docMatch[1], anchor)}
+                  className="inline text-left text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
+                >
+                  {children}
+                </button>
+              );
+            }
+
+            // Repo-relative link like ../README.zh-CN.md or ../third_party/kiro.rs/NOTICE
+            const resolvedHref =
+              href && href.startsWith("../")
+                ? `${SITE_LINKS.github}/blob/main/${href.replace(/^\.\.\//, "")}`
+                : href;
+
+            const isExternal = resolvedHref?.startsWith("http");
             return (
               <a
-                href={href}
+                href={resolvedHref}
                 className="text-primary underline underline-offset-4 transition-colors hover:text-primary/80"
-                target={href?.startsWith("http") ? "_blank" : undefined}
-                rel={href?.startsWith("http") ? "noopener noreferrer" : undefined}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
               >
                 {children}
               </a>
@@ -175,19 +208,25 @@ export function MarkdownRenderer({ content, className, onDocLink }: MarkdownRend
               {children}
             </blockquote>
           ),
-          code: ({ className: codeClass, children, ...props }) => {
-            const isBlock = codeClass?.includes("language-") || String(children).includes("\n");
-            const codeString = String(children).replace(/\n$/, "");
-            if (isBlock) {
+          pre: ({ children }) => {
+            if (isValidElement<{ className?: string; children?: unknown }>(children)) {
+              const codeClass = children.props.className;
+              const codeString = String(children.props.children ?? "").replace(/\n$/, "");
+              const lang = codeClass?.replace("language-", "").toLowerCase();
+              if (lang === "mermaid") {
+                return <MermaidDiagram code={codeString} />;
+              }
               return <CodeBlock className={codeClass}>{codeString}</CodeBlock>;
             }
+            return <pre className="my-4 overflow-x-auto rounded-xl border border-border bg-card p-4 text-sm">{children}</pre>;
+          },
+          code: ({ className: codeClass, children, ...props }) => {
             return (
-              <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] text-primary" {...props}>
+              <code className={cn("break-all rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] text-primary", codeClass)} {...props}>
                 {children}
               </code>
             );
           },
-          pre: ({ children }) => <>{children}</>,
           table: ({ children }) => (
             <div className="my-6 max-w-full overflow-x-auto rounded-xl border border-border">
               <table className="w-full border-collapse text-sm">{children}</table>
