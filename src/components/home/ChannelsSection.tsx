@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
-import { ArrowUpRight, Layers } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/i18n/useLanguage";
 import { getLocalizedPath } from "@/i18n/routes";
 import { SectionHeader } from "@/components/site/SectionHeader";
+import { ChannelLogo } from "@/components/site/ChannelLogo";
 
 export function ChannelsSection() {
   const { language, t } = useLanguage();
@@ -30,11 +31,8 @@ export function ChannelsSection() {
             >
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm"
-                    style={{ backgroundColor: channel.accent }}
-                  >
-                    <Layers className="h-5 w-5" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-background shadow-sm transition-transform duration-300 group-hover:scale-105 dark:bg-muted/60">
+                    <ChannelLogo channel={channel.id} size={24} />
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-foreground">{channel.name}</h3>

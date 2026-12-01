@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/i18n/useLanguage";
 import { BrandLogo } from "@/components/site/BrandLogo";
+import { ChannelLogo } from "@/components/site/ChannelLogo";
 import { MacOsWindowBar } from "@/components/site/MacOsWindowBar";
 import {
   CHANNEL_META,
@@ -375,10 +376,11 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
                       }}
                       className="flex flex-col items-start rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-2.5 text-left transition-colors hover:border-[var(--console-accent)]"
                     >
-                      <span className="text-[11px] font-semibold" style={{ color: meta.color }}>
-                        {meta.label}
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--console-fg2)]">
+                        <ChannelLogo channel={ch} size={14} className="text-[var(--console-fg)]" />
+                        <span>{meta.label}</span>
                       </span>
-                      <span className="mt-0.5 font-mono text-sm font-bold text-[var(--console-fg)]">{counts[idx]}</span>
+                      <span className="mt-1 font-mono text-sm font-bold text-[var(--console-fg)]">{counts[idx]}</span>
                     </button>
                   );
                 })}
@@ -477,9 +479,10 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
                           <div className="truncate font-mono text-[11px] font-medium text-[var(--console-fg)]">{acc.email}</div>
                           <div className="mt-0.5 flex items-center gap-1.5">
                             <span
-                              className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
                               style={{ backgroundColor: ch.bg, color: ch.color }}
                             >
+                              <ChannelLogo channel={acc.channel} size={11} />
                               {ch.label}
                             </span>
                             <span className="text-[10px] text-[var(--console-fg3)]">{acc.plan}</span>
