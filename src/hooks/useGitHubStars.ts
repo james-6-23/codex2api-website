@@ -22,7 +22,7 @@ interface GitHubRelease {
   prerelease?: boolean;
 }
 
-const FALLBACK_VERSION = "3.2.5";
+const FALLBACK_VERSION = "3.2.6";
 const statsRequests = new Map<string, Promise<FetchedStats>>();
 
 async function fetchStats(repo: string): Promise<FetchedStats> {

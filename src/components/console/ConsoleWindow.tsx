@@ -181,7 +181,7 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
           <BrandLogo className={cn("h-6 w-6 shrink-0 rounded-md", collapsed && "hidden")} />
           <div className={cn("min-w-0 flex-1", collapsed ? "hidden" : "hidden md:block")}>
             <div className="truncate text-[14px] font-bold leading-tight text-[var(--console-fg)]">Codex2API</div>
-            <div className="font-mono text-[10px] text-[var(--console-fg3)]">v3.2.5 Studio</div>
+            <div className="font-mono text-[10px] text-[var(--console-fg3)]">v3.2.6 Studio</div>
           </div>
           <button
             type="button"
