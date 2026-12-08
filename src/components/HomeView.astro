@@ -1,7 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import BentoCapabilities from "@/components/BentoCapabilities.astro";
 import ChannelIcon from "@/components/ChannelIcon.astro";
 import GatewayTopology from "@/components/GatewayTopology.astro";
+import HealthSchedulerSandbox from "@/components/HealthSchedulerSandbox.astro";
+import ProtocolBridgePlayground from "@/components/ProtocolBridgePlayground.astro";
 import { ConsoleShowcase } from "@/components/console/ConsoleShowcase";
 import { getLocalizedPath, type Language } from "@/i18n/routes";
 import { translations } from "@/i18n/translations";
@@ -86,10 +89,25 @@ const TELEMETRY_KPI =
 ---
 
 <BaseLayout lang={lang} title={title} description={description} currentPath={currentPath}>
-  <!-- 1. Hero + Live Interactive Multi-Channel Gateway Topology -->
+  <!-- 1. Centered Hero Stage + Live Interactive Multi-Channel Gateway Topology -->
   <section class="hero-band">
     <div class="shell">
       <div class="hero-top">
+        <div class="hero-prism" aria-hidden="true">
+          <div class="hero-prism__halo"></div>
+          <div class="hero-prism__frame">
+            <img
+              class="hero-prism__img"
+              src="/favicon-transparent.png?v=2"
+              width="52"
+              height="52"
+              alt=""
+              decoding="async"
+              fetchpriority="high"
+            />
+          </div>
+        </div>
+
         <div class="hero-pills">
           <a class="hero-badge" href={getLocalizedPath(`/changelog/${latestVersion}`, lang)}>
             <span class="pulse-dot" aria-hidden="true"></span>
@@ -109,7 +127,7 @@ const TELEMETRY_KPI =
           </a>
         </div>
 
-        <h1 class="hero-title" data-type data-type-speed="20">{t.hero.slogan}</h1>
+        <h1 class="hero-title">{t.hero.slogan}</h1>
         <p class="hero-sub">{t.hero.subtitle}</p>
 
         <div class="actions">
@@ -123,6 +141,17 @@ const TELEMETRY_KPI =
             {t.hero.demoBtn} ↗
           </a>
         </div>
+
+        <ul class="hero-channels" aria-label={t.hero.channelsLabel}>
+          {t.channels.items.map((ch) => (
+            <li>
+              <a class="hero-ch-pill" href="#channels">
+                <ChannelIcon channel={ch.id} size={14} />
+                <span class="mono">{ch.name.split(" (")[0]}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <!-- Live Interactive SVG Packet Routing Topology -->
@@ -155,7 +184,7 @@ const TELEMETRY_KPI =
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>{t.channels.badge}</span>
-        <h2 data-type data-type-speed="22">{t.channels.title}</h2>
+        <h2>{t.channels.title}</h2>
         <p class="sec-aside">{t.channels.subtitle}</p>
       </div>
 
@@ -191,55 +220,74 @@ const TELEMETRY_KPI =
     </div>
   </section>
 
-  <!-- 3. Interactive Admin Console & Real Screenshots -->
+  <!-- 3. Asymmetric Flagship Bento Capabilities -->
+  <section id="features" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>CORE CAPABILITIES</span>
+        <h2>{t.features.title}</h2>
+        <p class="sec-aside">{t.features.subtitle}</p>
+      </div>
+
+      <BentoCapabilities lang={lang} features={t.features} />
+    </div>
+  </section>
+
+  <!-- 4. Interactive Protocol Bridge Live Playground (Zero React) -->
+  <section id="bridge" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{t.bridge.badge}</span>
+        <h2>{t.bridge.title}</h2>
+        <p class="sec-aside">{t.bridge.subtitle}</p>
+      </div>
+
+      <div data-reveal>
+        <ProtocolBridgePlayground lang={lang} />
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Interactive auth.Store Health Scheduler Sandbox (Zero React) -->
+  <section id="scheduler" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{t.scheduler.badge}</span>
+        <h2>{t.scheduler.title}</h2>
+        <p class="sec-aside">{t.scheduler.subtitle}</p>
+      </div>
+
+      <div data-reveal>
+        <HealthSchedulerSandbox lang={lang} />
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Interactive Admin Console & Real Screenshots -->
   <section id="demo" class="band">
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>EMBEDDED REACT 19 CONSOLE</span>
-        <h2 data-type data-type-speed="22">{t.demo.title}</h2>
+        <h2>{t.demo.title}</h2>
         <p class="sec-aside">{t.demo.subtitle}</p>
       </div>
 
-      <div data-lock="ADMIN CONSOLE · INTERACTIVE" data-reveal>
+      <div data-reveal>
         <ConsoleShowcase client:visible lang={lang} latestVersion={latestVersion} />
       </div>
     </div>
   </section>
 
-  <!-- 4. Core Capabilities -->
-  <section id="features" class="band">
-    <div class="shell">
-      <div class="sec-head">
-        <span class="sec-tag" data-sweep>CORE CAPABILITIES</span>
-        <h2 data-type data-type-speed="22">{t.features.title}</h2>
-        <p class="sec-aside">{t.features.subtitle}</p>
-      </div>
-
-      <div class="spot-grid spot-grid--3" data-reveal>
-        {t.features.items.map((feat, idx) => (
-          <article class="spot-card feat-card">
-            <div class="feat-top">
-              <span class="feat-index mono">{String(idx + 1).padStart(2, "0")}</span>
-              <span class="feat-signal" aria-hidden="true"></span>
-            </div>
-            <h3>{feat.title}</h3>
-            <p>{feat.description}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. One Base URL + Architecture Pillars -->
+  <!-- 7. One Base URL + Architecture Pillars -->
   <section id="principles" class="band">
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>{t.tech.badge}</span>
-        <h2 data-type data-type-speed="22">{t.tech.title}</h2>
+        <h2>{t.tech.title}</h2>
         <p class="sec-aside">{t.tech.description}</p>
       </div>
 
-      <div class="lock-host" data-lock="UNIFIED PROTOCOL · /v1/*" data-reveal>
+      <div data-reveal>
       <div class="code-shell" data-tabs>
         <div class="code-shell__bar">
           <div class="tab-strip" role="tablist">
@@ -309,7 +357,7 @@ const TELEMETRY_KPI =
     </div>
   </section>
 
-  <!-- 6. FAQ -->
+  <!-- 8. FAQ -->
   <section id="faq" class="band" aria-labelledby="faq-heading">
     <div class="shell">
       <div class="sec-head">
@@ -335,7 +383,7 @@ const TELEMETRY_KPI =
     </div>
   </section>
 
-  <!-- 7. Closing CTA -->
+  <!-- 9. Closing CTA -->
   <section class="band">
     <div class="shell">
       <div class="spot-card cta-card" data-reveal>
@@ -384,20 +432,30 @@ const TELEMETRY_KPI =
   }
 
   .hero-top {
-    max-width: 52rem;
+    max-width: 54rem;
+    margin-inline: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
   }
 
   .hero-pills {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
+    max-width: 100%;
   }
 
   .hero-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.48rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.42rem;
     padding: 0.3rem 0.78rem;
     border-radius: 999px;
     border: 1px solid var(--line-strong);
@@ -405,6 +463,7 @@ const TELEMETRY_KPI =
     font-size: 0.78rem;
     color: var(--fg-muted);
     box-shadow: var(--shadow-sm);
+    max-width: 100%;
     transition: border-color 0.16s ease, color 0.16s ease;
   }
 
@@ -427,6 +486,7 @@ const TELEMETRY_KPI =
     font-size: 0.74rem;
     color: var(--fg-muted);
     white-space: nowrap;
+    max-width: 100%;
     transition: color 0.15s ease, border-color 0.15s ease;
   }
 
@@ -436,22 +496,85 @@ const TELEMETRY_KPI =
   }
 
   .hero-title {
-    margin-top: 1.35rem;
-    font-size: clamp(2.35rem, 5.1vw, 4.1rem);
+    margin-top: 1.3rem;
+    font-size: clamp(2.25rem, 5vw, 4.1rem);
     line-height: 1.08;
     font-weight: 700;
+    color: var(--fg);
+    max-width: 18ch;
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .hero-title {
+      background: linear-gradient(180deg, #ffffff 10%, #cbd8ee 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    :root[data-theme="day"] .hero-title {
+      background: linear-gradient(180deg, #0b0f17 14%, #1e3a8a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .hero-title,
+    :root[data-theme="day"] .hero-title {
+      background: none;
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
+    }
   }
 
   .hero-sub {
-    margin-top: 1.15rem;
+    margin: 1.15rem auto 0;
     font-size: clamp(1rem, 1.35vw, 1.14rem);
     line-height: 1.68;
     color: var(--fg-muted);
     max-width: 44rem;
   }
 
+  .hero-top .actions {
+    justify-content: center;
+  }
+
+  .hero-channels {
+    margin-top: 1.55rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+    max-width: 100%;
+  }
+
+  .hero-ch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    font-size: 0.73rem;
+    color: var(--fg-muted);
+    box-shadow: inset 0 1px 0 var(--rim-highlight);
+    transition: border-color 0.16s var(--ease-mechanical), color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .hero-ch-pill:hover {
+    color: var(--fg);
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+  }
+
   .hero-topo {
-    margin-top: clamp(2.25rem, 4vw, 3.25rem);
+    margin-top: clamp(2.1rem, 4vw, 3rem);
+    min-width: 0;
   }
 
   .kpi-strip {

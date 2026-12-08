@@ -54,12 +54,12 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang={htmlLang}>
+<html lang={htmlLang} data-theme="night">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f5f8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#07090d" />
     <script is:inline>
       (() => {
         const root = document.documentElement;
@@ -67,16 +67,12 @@ const jsonLd = {
         try {
           stored = localStorage.getItem("c2a-color-scheme");
         } catch {}
+        const mode = stored === "light" ? "light" : "dark";
         const metaScheme = document.querySelector('meta[name="color-scheme"]');
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (stored === "dark" || stored === "light") {
-          if (metaScheme) metaScheme.content = stored;
-          root.dataset.theme = stored === "dark" ? "night" : "day";
-          if (metaTheme) metaTheme.content = stored === "dark" ? "#07090d" : "#f3f5f8";
-        } else {
-          const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
-          if (metaTheme) metaTheme.content = isDark ? "#07090d" : "#f3f5f8";
-        }
+        if (metaScheme) metaScheme.content = mode;
+        root.dataset.theme = mode === "light" ? "day" : "night";
+        if (metaTheme) metaTheme.content = mode === "light" ? "#f3f5f8" : "#07090d";
       })();
     </script>
 
@@ -115,7 +111,7 @@ const jsonLd = {
     <script>
       import { bootChoreography } from "@/scripts/choreography";
 
-      // 1. Boot signature choreography engine (Highlight typewriter, Lock-on reticles, counters, spotlight, magnetic CTA)
+      // 1. Boot choreography engine (viewport-hibernated motion, WCAG pause, reveals, counters, spotlight, magnetic CTA)
       bootChoreography();
 
       // 2. Floating topbar auto-hide on scroll down, instant reveal on mouse top edge / touch scroll-up / focus
@@ -159,14 +155,12 @@ const jsonLd = {
         syncBar();
       }
 
-      // 3. Two-state theme toggle (follows OS by default; persists override only when diverging)
+      // 3. Two-state theme toggle (Carbon Telemetry dark by default; explicit dark/light persistence)
       const root = document.documentElement;
       const metaScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
       const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
-      const systemDarkQuery = matchMedia("(prefers-color-scheme: dark)");
 
-      const getSystemScheme = (): "dark" | "light" => (systemDarkQuery.matches ? "dark" : "light");
       const getStoredScheme = (): "dark" | "light" | null => {
         try {
           const val = localStorage.getItem("c2a-color-scheme");
@@ -177,14 +171,10 @@ const jsonLd = {
       };
 
       const applyScheme = (override: "dark" | "light" | null) => {
-        const resolved = override ?? getSystemScheme();
-        if (metaScheme) metaScheme.content = override ?? "light dark";
-        if (override) {
-          root.dataset.theme = override === "dark" ? "night" : "day";
-        } else {
-          delete root.dataset.theme;
-        }
-        if (metaTheme) metaTheme.content = resolved === "dark" ? "#07090d" : "#f3f5f8";
+        const resolved = override ?? "dark";
+        if (metaScheme) metaScheme.content = resolved;
+        root.dataset.theme = resolved === "light" ? "day" : "night";
+        if (metaTheme) metaTheme.content = resolved === "light" ? "#f3f5f8" : "#07090d";
         if (themeBtn) {
           const label = resolved === "dark" ? themeBtn.dataset.labelDay : themeBtn.dataset.labelNight;
           if (label) {
@@ -197,25 +187,18 @@ const jsonLd = {
       applyScheme(getStoredScheme());
 
       themeBtn?.addEventListener("click", () => {
-        const current = getStoredScheme() ?? getSystemScheme();
+        const current = root.dataset.theme === "day" ? "light" : "dark";
         const target: "dark" | "light" = current === "dark" ? "light" : "dark";
-        const nextOverride = target === getSystemScheme() ? null : target;
         try {
-          if (nextOverride) {
-            localStorage.setItem("c2a-color-scheme", nextOverride);
-          } else {
-            localStorage.removeItem("c2a-color-scheme");
-          }
+          localStorage.setItem("c2a-color-scheme", target);
         } catch {}
-        applyScheme(nextOverride);
-      });
-
-      systemDarkQuery.addEventListener("change", () => {
-        if (!getStoredScheme()) applyScheme(null);
+        applyScheme(target);
       });
 
       addEventListener("storage", (e) => {
-        if (e.key === "c2a-color-scheme") applyScheme(getStoredScheme());
+        if (e.key === "c2a-color-scheme" || e.key === null) {
+          applyScheme(getStoredScheme());
+        }
       });
 
       // 4. Universal [data-copy] clipboard handler

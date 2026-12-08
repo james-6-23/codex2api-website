@@ -1,0 +1,968 @@
+---
+import type { Language } from "@/i18n/routes";
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+
+const ui =
+  lang === "zh"
+    ? {
+        title: "auth.Store 健康度与并发收缩沙盒",
+        subtitle: "拖动滑块或触发突发 429/5xx，实时观察四级配额收缩、指数恢复曲线与 indexed 分桶命中耗时",
+        errorLabel: "上游错误率 (429 / 5xx)",
+        concurrencyLabel: "并发请求压力 (Base Cap = 8)",
+        burstBtn: "模拟 429 / 5xx 突发报错",
+        resetBtn: "恢复健康基准",
+        scoreLabel: "当前健康评分",
+        capLabel: "有效并发配额",
+        matrixTitle: "四级健康度并发收缩矩阵",
+        curveTitle: "衰减评分与 60s 指数恢复曲线",
+        bucketTitle: "indexed 分桶引擎命中延迟",
+        indexedLabel: "indexed O(1) 分桶命中",
+        legacyLabel: "传统 O(N) 线性扫描",
+        slotsLabel: "活跃并发槽位",
+        waiterLabel: "事件驱动等待队列",
+        waiterReady: "空闲直通",
+        waiterActive: "排队唤醒中",
+        waiterProbe: "低频探活恢复",
+        tiers: [
+          { id: "healthy", name: "healthy", range: ">= 85", cap: "8 / 8 (100%)", desc: "全量权重调度，正常响应" },
+          { id: "warm", name: "warm", range: "60 – 84", cap: "4 / 8 (50%)", desc: "并发软收缩 max(1, base/2)" },
+          { id: "risky", name: "risky", range: "30 – 59", cap: "1 / 8 (Fixed 1)", desc: "单槽位谨慎探活模式" },
+          { id: "banned", name: "banned", range: "< 30", cap: "0 / 8 (Paused)", desc: "移出热池，等待定时恢复探测" },
+        ],
+      }
+    : {
+        title: "auth.Store Health & Concurrency Sandbox",
+        subtitle: "Adjust error rate & concurrency or inject a 429/5xx burst to inspect tier contraction, decay curve & indexed bucket latency",
+        errorLabel: "Upstream Error Rate (429 / 5xx)",
+        concurrencyLabel: "Concurrency Pressure (Base Cap = 8)",
+        burstBtn: "Simulate 429 / 5xx Burst",
+        resetBtn: "Restore Healthy",
+        scoreLabel: "Live Health Score",
+        capLabel: "Effective Concurrency Cap",
+        matrixTitle: "4-Tier Concurrency Quota Contraction",
+        curveTitle: "Decaying Score & 60s Exponential Recovery Curve",
+        bucketTitle: "indexed Bucket Engine Lookup Latency",
+        indexedLabel: "indexed O(1) Bucket Hit",
+        legacyLabel: "Legacy O(N) Linear Scan",
+        slotsLabel: "Active Bucket Slots",
+        waiterLabel: "Event-Driven Waiter",
+        waiterReady: "Pass-Through",
+        waiterActive: "Event Waiter Active",
+        waiterProbe: "Recovery Probe Only",
+        tiers: [
+          { id: "healthy", name: "healthy", range: ">= 85", cap: "8 / 8 (100%)", desc: "Full weighted pool routing" },
+          { id: "warm", name: "warm", range: "60 – 84", cap: "4 / 8 (50%)", desc: "Soft contraction max(1, base/2)" },
+          { id: "risky", name: "risky", range: "30 – 59", cap: "1 / 8 (Fixed 1)", desc: "Single-slot probe guard" },
+          { id: "banned", name: "banned", range: "< 30", cap: "0 / 8 (Paused)", desc: "Excluded from live pool" },
+        ],
+      };
+---
+
+<div
+  class="sandbox-shell"
+  data-sandbox-root
+  data-motion-active="true"
+  data-waiter-ready={ui.waiterReady}
+  data-waiter-active={ui.waiterActive}
+  data-waiter-probe={ui.waiterProbe}
+>
+  <div class="sandbox-head">
+    <div class="sandbox-head-text">
+      <div class="sandbox-title mono">{ui.title}</div>
+      <p class="sandbox-sub">{ui.subtitle}</p>
+    </div>
+
+    <div class="sandbox-actions">
+      <button type="button" class="topo-btn topo-btn--warn mono" data-sandbox-burst>
+        ⚡ {ui.burstBtn}
+      </button>
+      <button type="button" class="topo-btn mono" data-sandbox-reset>
+        ↺ {ui.resetBtn}
+      </button>
+    </div>
+  </div>
+
+  <div class="sandbox-body">
+    <!-- Left Column: Controls & Live Readouts -->
+    <div class="sandbox-controls">
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="c2a-error-rate" class="slider-label">{ui.errorLabel}</label>
+          <span class="mono slider-readout" data-error-val>8%</span>
+        </div>
+        <input
+          id="c2a-error-rate"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="8"
+          aria-valuetext="8%"
+          class="c2a-range"
+          data-slider-error
+        />
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label-row">
+          <label for="c2a-concurrency" class="slider-label">{ui.concurrencyLabel}</label>
+          <span class="mono slider-readout" data-concurrency-val>6 req</span>
+        </div>
+        <input
+          id="c2a-concurrency"
+          type="range"
+          min="1"
+          max="32"
+          step="1"
+          value="6"
+          aria-valuetext="6 concurrent requests"
+          class="c2a-range"
+          data-slider-concurrency
+        />
+      </div>
+
+      <div class="sandbox-kpi-row">
+        <div class="sandbox-kpi">
+          <span class="sandbox-kpi-label">{ui.scoreLabel}</span>
+          <div class="sandbox-kpi-val mono">
+            <strong data-sandbox-score>93</strong>
+            <span class="tier-chip mono" data-sandbox-tier-chip data-tier="healthy">healthy</span>
+          </div>
+        </div>
+        <div class="sandbox-kpi">
+          <span class="sandbox-kpi-label">{ui.capLabel}</span>
+          <div class="sandbox-kpi-val mono">
+            <strong data-sandbox-cap>8 / 8</strong>
+            <span class="cap-pct" data-sandbox-cap-pct>100%</span>
+          </div>
+          <div class="cap-bar-track" aria-hidden="true">
+            <div class="cap-bar-fill" data-sandbox-cap-bar style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indexed Bucket Hit Latency Card -->
+      <div class="bucket-card">
+        <div class="bucket-title mono">{ui.bucketTitle}</div>
+        <div class="bucket-metrics">
+          <div class="bucket-metric">
+            <span>{ui.indexedLabel}</span>
+            <strong class="mono bucket-ok" data-bucket-indexed>0.16ms</strong>
+          </div>
+          <div class="bucket-metric">
+            <span>{ui.legacyLabel}</span>
+            <strong class="mono bucket-legacy" data-bucket-legacy>2.9ms</strong>
+          </div>
+          <div class="bucket-metric">
+            <span>{ui.slotsLabel}</span>
+            <strong class="mono" data-bucket-slots>8 / 8</strong>
+          </div>
+          <div class="bucket-metric">
+            <span>{ui.waiterLabel}</span>
+            <strong class="mono" data-bucket-waiter>{ui.waiterReady}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: 4-Tier Matrix + Decaying Score SVG Curve -->
+    <div class="sandbox-telemetry">
+      <div class="telemetry-panel">
+        <div class="telemetry-head mono">{ui.matrixTitle}</div>
+        <div class="tier-matrix">
+          {ui.tiers.map((tier) => (
+            <div
+              class={`tier-card tier-card--${tier.id}`}
+              data-tier-card={tier.id}
+              data-active={tier.id === "healthy" ? "true" : "false"}
+            >
+              <div class="tier-card-top">
+                <span class="tier-card-name mono">{tier.name}</span>
+                <span class="tier-card-range mono">{tier.range}</span>
+              </div>
+              <div class="tier-card-cap mono">{tier.cap}</div>
+              <div class="tier-card-desc">{tier.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="telemetry-panel">
+        <div class="telemetry-head-row">
+          <span class="telemetry-head mono">{ui.curveTitle}</span>
+          <span class="mono penalty-badge" data-burst-badge hidden>burst -0</span>
+        </div>
+
+        <svg viewBox="0 0 420 150" class="curve-svg" role="img" aria-label={ui.curveTitle}>
+          <defs>
+            <linearGradient id="c2a-curve-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"></stop>
+              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+
+          <!-- Threshold lines: 85 (y=33), 60 (y=63), 30 (y=99) -->
+          <line x1="36" y1="33" x2="404" y2="33" class="curve-thresh curve-thresh--ok" />
+          <text x="6" y="36" class="curve-axis-label">85</text>
+
+          <line x1="36" y1="63" x2="404" y2="63" class="curve-thresh curve-thresh--warn" />
+          <text x="6" y="66" class="curve-axis-label">60</text>
+
+          <line x1="36" y1="99" x2="404" y2="99" class="curve-thresh curve-thresh--err" />
+          <text x="6" y="102" class="curve-axis-label">30</text>
+
+          <line x1="36" y1="135" x2="404" y2="135" class="curve-base-axis" />
+          <text x="36" y="146" class="curve-axis-label">0s</text>
+          <text x="220" y="146" text-anchor="middle" class="curve-axis-label">30s</text>
+          <text x="404" y="146" text-anchor="end" class="curve-axis-label">60s</text>
+
+          <path d="" class="curve-area" data-curve-area />
+          <path d="" class="curve-line" data-curve-line />
+          <circle cx="36" cy="23.4" r="7" class="curve-marker-halo" data-curve-halo />
+          <circle cx="36" cy="23.4" r="4" class="curve-marker" data-curve-marker />
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { observeViewportMotion, isReducedMotion, isGlobalMotionPaused } from "../scripts/choreography";
+
+  const roots = document.querySelectorAll<HTMLElement>("[data-sandbox-root]");
+  for (const root of roots) {
+    const errorInput = root.querySelector<HTMLInputElement>("[data-slider-error]");
+    const concInput = root.querySelector<HTMLInputElement>("[data-slider-concurrency]");
+    const errorValEl = root.querySelector<HTMLElement>("[data-error-val]");
+    const concValEl = root.querySelector<HTMLElement>("[data-concurrency-val]");
+    const burstBtn = root.querySelector<HTMLButtonElement>("[data-sandbox-burst]");
+    const resetBtn = root.querySelector<HTMLButtonElement>("[data-sandbox-reset]");
+    const scoreEl = root.querySelector<HTMLElement>("[data-sandbox-score]");
+    const tierChipEl = root.querySelector<HTMLElement>("[data-sandbox-tier-chip]");
+    const capEl = root.querySelector<HTMLElement>("[data-sandbox-cap]");
+    const capPctEl = root.querySelector<HTMLElement>("[data-sandbox-cap-pct]");
+    const capBarEl = root.querySelector<HTMLElement>("[data-sandbox-cap-bar]");
+    const burstBadgeEl = root.querySelector<HTMLElement>("[data-burst-badge]");
+    const tierCards = [...root.querySelectorAll<HTMLElement>("[data-tier-card]")];
+
+    const indexedEl = root.querySelector<HTMLElement>("[data-bucket-indexed]");
+    const legacyEl = root.querySelector<HTMLElement>("[data-bucket-legacy]");
+    const slotsEl = root.querySelector<HTMLElement>("[data-bucket-slots]");
+    const waiterEl = root.querySelector<HTMLElement>("[data-bucket-waiter]");
+
+    const curveLine = root.querySelector<SVGPathElement>("[data-curve-line]");
+    const curveArea = root.querySelector<SVGPathElement>("[data-curve-area]");
+    const curveMarker = root.querySelector<SVGCircleElement>("[data-curve-marker]");
+    const curveHalo = root.querySelector<SVGCircleElement>("[data-curve-halo]");
+
+    if (!errorInput || !concInput) continue;
+
+    let errorRate = 8;
+    let concurrency = 6;
+    let burstPenalty = 0;
+    let inView = true;
+    let rafId: number | null = null;
+    let lastTime = performance.now();
+
+    const syncSliderCss = (slider: HTMLInputElement) => {
+      slider.style.setProperty("--attr-min", slider.min || "0");
+      slider.style.setProperty("--attr-max", slider.max || "100");
+      slider.style.setProperty("--control-value", slider.value);
+    };
+
+    const scoreToY = (s: number): number => 135 - Math.max(0, Math.min(100, s)) * 1.2;
+
+    const getTier = (score: number): { id: "healthy" | "warm" | "risky" | "banned"; cap: number } => {
+      if (score >= 85) return { id: "healthy", cap: 8 };
+      if (score >= 60) return { id: "warm", cap: 4 };
+      if (score >= 30) return { id: "risky", cap: 1 };
+      return { id: "banned", cap: 0 };
+    };
+
+    const renderCurve = (score: number) => {
+      if (!curveLine || !curveArea || !curveMarker || !curveHalo) return;
+
+      const x0 = 36;
+      const xEnd = 404;
+      const samples = 24;
+      const points: Array<{ x: number; y: number }> = [];
+
+      for (let i = 0; i <= samples; i++) {
+        const t = (i / samples) * 60;
+        const val = 100 - (100 - score) * Math.exp(-t / 18);
+        const x = x0 + (i / samples) * (xEnd - x0);
+        const y = scoreToY(val);
+        points.push({ x, y });
+      }
+
+      const d = points
+        .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+        .join(" ");
+      const areaD = `${d} L ${xEnd} 135 L ${x0} 135 Z`;
+
+      curveLine.setAttribute("d", d);
+      curveArea.setAttribute("d", areaD);
+
+      const y0 = scoreToY(score);
+      curveMarker.setAttribute("cx", String(x0));
+      curveMarker.setAttribute("cy", y0.toFixed(1));
+      curveHalo.setAttribute("cx", String(x0));
+      curveHalo.setAttribute("cy", y0.toFixed(1));
+    };
+
+    const render = () => {
+      const pressureOver = Math.max(0, concurrency - 8);
+      const score = Math.max(
+        0,
+        Math.min(100, Math.round(100 - errorRate * 0.85 - pressureOver * 1.4 - burstPenalty)),
+      );
+      const tier = getTier(score);
+      const capPct = Math.round((tier.cap / 8) * 100);
+
+      syncSliderCss(errorInput);
+      syncSliderCss(concInput);
+      errorInput.setAttribute("aria-valuetext", `${errorRate}%`);
+      concInput.setAttribute("aria-valuetext", `${concurrency}`);
+
+      if (errorValEl) errorValEl.textContent = `${errorRate}%`;
+      if (concValEl) concValEl.textContent = `${concurrency} req`;
+      if (scoreEl) scoreEl.textContent = String(score);
+      if (tierChipEl) {
+        tierChipEl.textContent = tier.id;
+        tierChipEl.dataset.tier = tier.id;
+      }
+      if (capEl) capEl.textContent = `${tier.cap} / 8`;
+      if (capPctEl) capPctEl.textContent = `${capPct}%`;
+      if (capBarEl) {
+        capBarEl.style.width = `${capPct}%`;
+        capBarEl.dataset.tier = tier.id;
+      }
+
+      if (burstBadgeEl) {
+        burstBadgeEl.hidden = burstPenalty <= 0.1;
+        burstBadgeEl.textContent = `burst -${Math.round(burstPenalty)}`;
+      }
+
+      tierCards.forEach((card) => {
+        card.dataset.active = card.dataset.tierCard === tier.id ? "true" : "false";
+      });
+
+      if (indexedEl) indexedEl.textContent = "~0.16ms";
+      if (legacyEl) legacyEl.textContent = `${(1.8 + concurrency * 0.18).toFixed(1)}ms`;
+      if (slotsEl) slotsEl.textContent = `${tier.cap} / 8`;
+      if (waiterEl) {
+        if (tier.cap === 0) {
+          waiterEl.textContent = root.dataset.waiterProbe ?? "Recovery Probe Only";
+        } else if (concurrency > tier.cap) {
+          waiterEl.textContent = root.dataset.waiterActive ?? "Event Waiter Active";
+        } else {
+          waiterEl.textContent = root.dataset.waiterReady ?? "Pass-Through";
+        }
+      }
+
+      root.dataset.tier = tier.id;
+      renderCurve(score);
+    };
+
+    const stopDecay = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const decayTick = (now: number) => {
+      if (!inView || isReducedMotion() || isGlobalMotionPaused() || burstPenalty <= 0) {
+        rafId = null;
+        return;
+      }
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      burstPenalty = Math.max(0, burstPenalty - 4 * dt);
+      render();
+
+      if (burstPenalty > 0) {
+        rafId = requestAnimationFrame(decayTick);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const maybeStartDecay = () => {
+      if (burstPenalty > 0 && inView && !isReducedMotion() && !isGlobalMotionPaused()) {
+        if (rafId === null) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(decayTick);
+        }
+      } else {
+        stopDecay();
+      }
+    };
+
+    errorInput.addEventListener("input", () => {
+      errorRate = Number(errorInput.value);
+      render();
+    });
+
+    concInput.addEventListener("input", () => {
+      concurrency = Number(concInput.value);
+      render();
+    });
+
+    burstBtn?.addEventListener("click", () => {
+      burstPenalty = Math.min(70, burstPenalty + 38);
+      render();
+      maybeStartDecay();
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      stopDecay();
+      errorRate = 8;
+      concurrency = 6;
+      burstPenalty = 0;
+      errorInput.value = "8";
+      concInput.value = "6";
+      render();
+    });
+
+    observeViewportMotion(
+      root,
+      (active) => {
+        inView = active;
+        maybeStartDecay();
+      },
+      0.01,
+    );
+
+    render();
+  }
+</script>
+
+<style>
+  .sandbox-shell {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sandbox-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding: 0.9rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .sandbox-head-text {
+    min-width: 0;
+  }
+
+  .sandbox-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .sandbox-sub {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--fg-muted);
+  }
+
+  .sandbox-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .topo-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--fg-muted);
+    padding: 0.34rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 var(--rim-highlight);
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .topo-btn:hover {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+
+  .topo-btn--warn {
+    color: var(--sig-warn);
+    border-color: color-mix(in srgb, var(--sig-warn) 44%, var(--line-strong));
+    background: var(--sig-warn-soft);
+  }
+
+  .topo-btn--warn:hover {
+    border-color: var(--sig-warn);
+    color: var(--sig-warn);
+  }
+
+  .sandbox-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: 1px;
+    background: var(--line);
+  }
+
+  @media (width <= 60rem) {
+    .sandbox-body {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sandbox-controls,
+  .sandbox-telemetry {
+    background: var(--surface);
+    padding: clamp(1rem, 2.2vw, 1.4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  /* Range Sliders per Modern Web Guidance slider guide */
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .slider-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .slider-label {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .slider-readout {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  :root[data-theme="day"] .slider-readout {
+    color: var(--accent);
+  }
+
+  .c2a-range {
+    --slider-track-size: 0.48rem;
+    --slider-thumb-size: 1.15rem;
+    --slider-track-radius: 999px;
+    --slider-thumb-radius: 50%;
+    --slider-track-color: color-mix(in srgb, var(--fg) 22%, var(--surface-2));
+    --slider-fill-color: var(--accent);
+    --slider-thumb-color: #ffffff;
+    --slider-direction: to right;
+
+    --attr-min: 0;
+    --attr-max: 100;
+    --control-value: 8;
+    --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+
+    appearance: none;
+    inline-size: 100%;
+    block-size: 2.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @supports not (opacity: progress(1, 0, 100)) {
+    .c2a-range {
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%
+      );
+    }
+  }
+
+  .c2a-range::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  .c2a-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 2px solid var(--slider-fill-color);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .c2a-range::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-track-color);
+  }
+
+  .c2a-range::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-fill-color);
+  }
+
+  .c2a-range::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 2px solid var(--slider-fill-color);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .c2a-range:focus-visible {
+    outline: 2px solid var(--slider-fill-color);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+
+  /* Live KPI Summary */
+  .sandbox-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  @media (width <= 30rem) {
+    .sandbox-kpi-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sandbox-kpi {
+    padding: 0.72rem 0.85rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+  }
+
+  .sandbox-kpi-label {
+    font-size: 0.72rem;
+    color: var(--fg-dim);
+  }
+
+  .sandbox-kpi-val {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .sandbox-kpi-val strong {
+    font-size: 1.45rem;
+    line-height: 1.1;
+    color: var(--fg);
+  }
+
+  .tier-chip {
+    font-size: 0.69rem;
+    font-weight: 600;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  .tier-chip[data-tier="healthy"] {
+    color: var(--sig-ok);
+    background: var(--sig-ok-soft);
+  }
+  .tier-chip[data-tier="warm"] {
+    color: var(--sig-warn);
+    background: var(--sig-warn-soft);
+  }
+  .tier-chip[data-tier="risky"],
+  .tier-chip[data-tier="banned"] {
+    color: var(--sig-err);
+    background: var(--sig-err-soft);
+  }
+
+  .cap-pct {
+    font-size: 0.74rem;
+    color: var(--fg-muted);
+  }
+
+  .cap-bar-track {
+    margin-top: 0.25rem;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  .cap-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--sig-ok);
+    transition: width 0.22s var(--ease-mechanical), background-color 0.22s ease;
+  }
+
+  .cap-bar-fill[data-tier="warm"] {
+    background: var(--sig-warn);
+  }
+  .cap-bar-fill[data-tier="risky"],
+  .cap-bar-fill[data-tier="banned"] {
+    background: var(--sig-err);
+  }
+
+  /* Indexed Bucket Latency Card */
+  .bucket-card {
+    margin-top: auto;
+    padding: 0.8rem 0.9rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface-2) 65%, var(--bg));
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .bucket-title {
+    font-size: 0.71rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .bucket-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+  }
+
+  .bucket-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+    font-size: 0.72rem;
+    color: var(--fg-dim);
+  }
+
+  .bucket-metric strong {
+    font-size: 0.78rem;
+    color: var(--fg);
+  }
+
+  .bucket-metric strong.bucket-ok {
+    color: var(--sig-ok);
+  }
+
+  .bucket-metric strong.bucket-legacy {
+    color: var(--fg-muted);
+    text-decoration: line-through;
+    opacity: 0.75;
+  }
+
+  /* Telemetry Panels */
+  .telemetry-panel {
+    padding: 0.85rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .telemetry-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .telemetry-head {
+    font-size: 0.71rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+
+  .penalty-badge {
+    font-size: 0.69rem;
+    color: var(--sig-err);
+    background: var(--sig-err-soft);
+    padding: 0.14rem 0.45rem;
+    border-radius: 5px;
+  }
+
+  .tier-matrix {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (width <= 32rem) {
+    .tier-matrix {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .tier-card {
+    padding: 0.6rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    opacity: 0.56;
+    transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .tier-card[data-active="true"] {
+    opacity: 1;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tier-card--healthy[data-active="true"] {
+    border-color: var(--sig-ok);
+    background: color-mix(in srgb, var(--sig-ok) 10%, var(--surface));
+  }
+  .tier-card--warm[data-active="true"] {
+    border-color: var(--sig-warn);
+    background: color-mix(in srgb, var(--sig-warn) 10%, var(--surface));
+  }
+  .tier-card--risky[data-active="true"],
+  .tier-card--banned[data-active="true"] {
+    border-color: var(--sig-err);
+    background: color-mix(in srgb, var(--sig-err) 10%, var(--surface));
+  }
+
+  .tier-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .tier-card-name {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .tier-card-range {
+    font-size: 0.68rem;
+    color: var(--fg-dim);
+  }
+
+  .tier-card-cap {
+    margin-top: 0.24rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  :root[data-theme="day"] .tier-card-cap {
+    color: var(--accent);
+  }
+
+  .tier-card-desc {
+    margin-top: 0.18rem;
+    font-size: 0.72rem;
+    color: var(--fg-muted);
+    line-height: 1.4;
+  }
+
+  /* SVG Curve */
+  .curve-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .curve-thresh {
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    opacity: 0.55;
+  }
+
+  .curve-thresh--ok {
+    stroke: var(--sig-ok);
+  }
+  .curve-thresh--warn {
+    stroke: var(--sig-warn);
+  }
+  .curve-thresh--err {
+    stroke: var(--sig-err);
+  }
+
+  .curve-base-axis {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .curve-axis-label {
+    font: 500 9.5px / 1 var(--mono);
+    fill: var(--fg-dim);
+  }
+
+  .curve-area {
+    fill: url(#c2a-curve-fill);
+  }
+
+  .curve-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .curve-marker-halo {
+    fill: var(--accent);
+    fill-opacity: 0.24;
+  }
+
+  .curve-marker {
+    fill: var(--accent-hover);
+    stroke: var(--surface);
+    stroke-width: 2;
+  }
+
+  :root[data-theme="day"] .curve-marker {
+    fill: var(--accent);
+  }
+</style>

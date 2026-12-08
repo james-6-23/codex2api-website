@@ -53,6 +53,16 @@ export interface TranslationSchema {
       description: string;
     }>;
   };
+  bridge: {
+    badge: string;
+    title: string;
+    subtitle: string;
+  };
+  scheduler: {
+    badge: string;
+    title: string;
+    subtitle: string;
+  };
   demo: {
     title: string;
     subtitle: string;
@@ -328,7 +338,7 @@ export const translations: Record<Language, TranslationSchema> = {
           id: "grok",
           name: "Grok (xAI)",
           vendor: "xAI",
-          accent: "#0f172a",
+          accent: "#94a3b8",
           credentials: "Grok 账号凭据池",
           protocols: ["Chat / Responses", "Grok Imagine 生图", "/v1/videos/* 异步生视频"],
           description: "覆盖对话、Grok Imagine 生图以及异步视频生成、编辑与延展（支持 Range 下载）。",
@@ -397,6 +407,16 @@ export const translations: Record<Language, TranslationSchema> = {
             "提供生产级 PostgreSQL 18 + Redis 7 标准栈与零外部依赖的单容器 SQLite + 内存缓存模式，配合 6 步一键交互脚本 deploy.sh 快速上线。",
         },
       ],
+    },
+    bridge: {
+      badge: "PROTOCOL BRIDGE · ZERO REACT",
+      title: "全协议实时桥接转换器",
+      subtitle: "零 React 纯原生交互体验：切换 4 种主流协议，查看网关归一化步骤、路由目标与模拟 SSE / 4K 异步流式输出。",
+    },
+    scheduler: {
+      badge: "HEALTH SCHEDULER · AUTH.STORE",
+      title: "auth.Store 健康调度沙盒",
+      subtitle: "调节上游错误率与并发压力或模拟 429/5xx 突发故障，实时验证四级配额收缩、指数恢复曲线与 indexed O(1) 分桶耗时。",
     },
     demo: {
       title: "交互式管理台预览",
@@ -779,7 +799,7 @@ go run .`,
           id: "grok",
           name: "Grok (xAI)",
           vendor: "xAI",
-          accent: "#0f172a",
+          accent: "#94a3b8",
           credentials: "Grok Account Credentials",
           protocols: ["Chat / Responses", "Grok Imagine Images", "/v1/videos/* Async Video"],
           description: "Conversational routing plus Grok Imagine image generation and async video generation, edits, and extensions.",
@@ -848,6 +868,18 @@ go run .`,
             "Scale with PostgreSQL 18 + Redis 7 in production or deploy a zero-dependency single-container SQLite + Memory node in seconds via deploy.sh.",
         },
       ],
+    },
+    bridge: {
+      badge: "PROTOCOL BRIDGE · ZERO REACT",
+      title: "Live Protocol Bridge Playground",
+      subtitle:
+        "Zero-React interactive translator: switch across 4 protocols to inspect normalized bridge steps, affinity routing, and simulated SSE / 4K job streams.",
+    },
+    scheduler: {
+      badge: "HEALTH SCHEDULER · AUTH.STORE",
+      title: "auth.Store Health Scheduler Sandbox",
+      subtitle:
+        "Dial upstream error rate and concurrency pressure or inject a 429/5xx burst to observe 4-tier quota contraction, recovery curves, and indexed O(1) bucket lookups.",
     },
     demo: {
       title: "Interactive Admin Console Preview",

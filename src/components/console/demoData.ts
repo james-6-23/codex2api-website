@@ -35,12 +35,16 @@ export const CHANNEL_META: Record<
   Exclude<ChannelKey, "all">,
   { label: string; color: string; bg: string }
 > = {
-  codex: { label: "Codex", color: "#2563eb", bg: "rgba(37, 99, 235, 0.12)" },
-  claude: { label: "Claude", color: "#d97706", bg: "rgba(217, 119, 6, 0.12)" },
-  grok: { label: "Grok", color: "#64748b", bg: "rgba(100, 116, 139, 0.14)" },
-  antigravity: { label: "Antigravity", color: "#0891b2", bg: "rgba(8, 145, 178, 0.12)" },
-  kiro: { label: "Kiro", color: "#7c3aed", bg: "rgba(124, 58, 237, 0.12)" },
-  opencode: { label: "OpenCode", color: "#059669", bg: "rgba(5, 150, 105, 0.12)" },
+  codex: { label: "Codex", color: "var(--console-ch-codex)", bg: "var(--console-ch-codex-bg)" },
+  claude: { label: "Claude", color: "var(--console-ch-claude)", bg: "var(--console-ch-claude-bg)" },
+  grok: { label: "Grok", color: "var(--console-ch-grok)", bg: "var(--console-ch-grok-bg)" },
+  antigravity: {
+    label: "Antigravity",
+    color: "var(--console-ch-antigravity)",
+    bg: "var(--console-ch-antigravity-bg)",
+  },
+  kiro: { label: "Kiro", color: "var(--console-ch-kiro)", bg: "var(--console-ch-kiro-bg)" },
+  opencode: { label: "OpenCode", color: "var(--console-ch-opencode)", bg: "var(--console-ch-opencode-bg)" },
 };
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
@@ -225,9 +229,9 @@ export const RANGE_TELEMETRY: Record<
 };
 
 export const TOP_MODELS = [
-  { name: "gpt-5.4-codex", pct: 42, color: "#2563eb" },
-  { name: "claude-sonnet-4-6", pct: 26, color: "#d97706" },
-  { name: "gemini-2.5-pro", pct: 15, color: "#0891b2" },
-  { name: "grok-4 / imagine", pct: 10, color: "#7c3aed" },
-  { name: "opencode-zen", pct: 7, color: "#059669" },
+  { name: "gpt-5.4-codex", pct: 42, color: "var(--console-accent)" },
+  { name: "claude-sonnet-4-6", pct: 26, color: "var(--console-ch-claude)" },
+  { name: "gemini-2.5-pro", pct: 15, color: "var(--console-cyan)" },
+  { name: "grok-4 / imagine", pct: 10, color: "var(--console-violet)" },
+  { name: "opencode-zen", pct: 7, color: "var(--console-healthy-text)" },
 ];

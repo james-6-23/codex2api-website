@@ -104,13 +104,12 @@ const defaultGuide = CLIENT_GUIDES[0];
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>{ip.badge}</span>
-        <h1 class="page-h1" data-type data-type-speed="20">{ip.title}</h1>
+        <h1 class="page-h1">{ip.title}</h1>
         <p class="sec-aside">{ip.subtitle}</p>
       </div>
 
       <div class="sub-label mono">{ip.clientsTitle}</div>
-      <div class="lock-host" data-lock="CLIENT SNIPPETS · READY" data-reveal>
-      <div class="code-shell" data-tabs>
+      <div class="code-shell" data-tabs data-reveal>
         <div class="code-shell__bar">
           <div class="tab-strip" role="tablist">
             {CLIENT_GUIDES.map((g, idx) => (
@@ -155,7 +154,6 @@ const defaultGuide = CLIENT_GUIDES[0];
           );
         })}
       </div>
-      </div>
     </div>
   </section>
 
@@ -168,7 +166,7 @@ const defaultGuide = CLIENT_GUIDES[0];
         <p class="sec-aside">{ip.endpointsSubtitle}</p>
       </div>
 
-      <div class="spec-table-wrap" data-reveal>
+      <div class="spec-table-wrap" tabindex="0" role="region" aria-label={ip.endpointsTitle} data-reveal>
         <table class="spec-table">
           <thead>
             <tr>
@@ -207,7 +205,7 @@ const defaultGuide = CLIENT_GUIDES[0];
       <div class="spot-grid spot-grid--3" data-reveal>
         {ip.portals.map((portal, idx) => (
           <article class="spot-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem">
+            <div class="portal-head">
               <span class="portal-path mono">{portal.path}</span>
               <span class="card-num">{String(idx + 1).padStart(2, "0")}</span>
             </div>
@@ -224,6 +222,24 @@ const defaultGuide = CLIENT_GUIDES[0];
   .page-h1 {
     font-size: clamp(2rem, 4vw, 3.15rem);
     line-height: 1.1;
+    background: linear-gradient(180deg, #ffffff 18%, #cbd8ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  :root[data-theme="day"] .page-h1 {
+    background: linear-gradient(180deg, #0b0f17 18%, #1e3a8a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .page-h1 {
+      background: none;
+      color: CanvasText;
+    }
   }
 
   .sub-label {
@@ -235,16 +251,19 @@ const defaultGuide = CLIENT_GUIDES[0];
   }
 
   .spec-table-wrap {
+    max-width: 100%;
+    min-width: 0;
     border-radius: var(--radius-md);
     border: 1px solid var(--line-strong);
     background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .spec-table {
     width: 100%;
-    min-width: 36rem;
+    min-width: 34rem;
     border-collapse: collapse;
     text-align: left;
   }
@@ -274,8 +293,12 @@ const defaultGuide = CLIENT_GUIDES[0];
 
   .ep-path {
     font-size: 0.8rem;
-    color: var(--accent);
+    color: var(--accent-hover);
     white-space: nowrap;
+  }
+
+  :root[data-theme="day"] .ep-path {
+    color: var(--accent);
   }
 
   .ep-desc {
@@ -283,14 +306,28 @@ const defaultGuide = CLIENT_GUIDES[0];
     color: var(--fg-muted);
   }
 
+  .portal-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+
   .portal-path {
     display: inline-block;
     font-size: 0.76rem;
     font-weight: 500;
-    color: var(--accent);
+    color: var(--accent-hover);
     background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
     padding: 0.22rem 0.58rem;
     border-radius: 6px;
+  }
+
+  :root[data-theme="day"] .portal-path {
+    color: var(--accent);
   }
 
   .portal-title {

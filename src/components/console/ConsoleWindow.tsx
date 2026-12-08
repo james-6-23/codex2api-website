@@ -141,7 +141,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
   };
 
   return (
-    <div className="c2a-console" style={{ minHeight: 510, maxHeight: 560 }}>
+    <div className="c2a-console" style={{ minHeight: 510, maxHeight: 560, maxWidth: "100%", minWidth: 0 }}>
       {/* Left Sidebar */}
       <aside className={`c2a-console__aside${collapsed ? " is-collapsed" : ""}`}>
         <div className="c2a-console__dots" style={{ justifyContent: collapsed ? "center" : "flex-start" }}>
@@ -224,7 +224,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                 <div style={{ fontSize: 15, fontWeight: 600, color: "var(--console-fg)" }}>{c.dashboard.title}</div>
                 <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.dashboard.subtitle}</div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <div
                   style={{
                     display: "inline-flex",
@@ -261,7 +261,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(135px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(135px, 100%), 1fr))", gap: 10 }}>
               {[
                 { label: c.dashboard.totalAccounts, value: "138", sub: "6 Channels", tone: "var(--console-accent)" },
                 { label: c.dashboard.healthyPool, value: "124", sub: "89.9% Healthy", tone: "var(--console-healthy-text)" },
@@ -280,7 +280,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
               ))}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: 10 }}>
               <div className="c2a-panel">
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
                   <span style={{ fontSize: 12, fontWeight: 600 }}>{c.dashboard.reqTrend}</span>
@@ -335,7 +335,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(105px, 100%), 1fr))", gap: 8 }}>
               {(Object.keys(CHANNEL_META) as Array<Exclude<ChannelKey, "all">>).map((ch, idx) => {
                 const counts = [48, 26, 14, 19, 17, 14];
                 const meta = CHANNEL_META[ch];
@@ -418,7 +418,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
               ))}
             </div>
 
-            <div className="c2a-panel" style={{ padding: 0, overflowX: "auto" }}>
+            <div className="c2a-panel" style={{ padding: 0, overflowX: "auto", WebkitOverflowScrolling: "touch", maxWidth: "100%", minWidth: 0 }}>
               <div style={{ minWidth: 540 }}>
                 <div
                   className="mono"
@@ -555,7 +555,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{c.scheduler.title}</div>
                 <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.scheduler.subtitle}</div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, minWidth: 0 }}>
                 <span style={{ fontSize: 11, color: "var(--console-fg3)" }}>{c.scheduler.engineLabel}:</span>
                 {(["legacy", "shadow", "indexed"] as SchedulerEngine[]).map((eng) => (
                   <button
@@ -576,7 +576,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
 
             <div className="c2a-panel">
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>{c.scheduler.tierMatrix}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 9 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: 9 }}>
                 {[
                   {
                     tier: "healthy" as HealthTier,
@@ -653,7 +653,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                 <Cpu size={14} style={{ color: "var(--console-accent)" }} />
                 {c.scheduler.runtimeTitle}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(120px, 100%), 1fr))", gap: 8 }}>
                 {[
                   { k: "Go Heap", v: "114 MB", sub: "GC 1.8ms" },
                   { k: "Goroutines", v: "248", sub: "WS Pool 42" },
@@ -702,9 +702,9 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                 return (
                   <div key={item.id} className="c2a-panel">
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                      <div>
+                      <div style={{ minWidth: 0, maxWidth: "100%" }}>
                         <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.name}</div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, minWidth: 0 }}>
                           <code
                             className="mono"
                             style={{
@@ -713,6 +713,10 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                               borderRadius: 4,
                               fontSize: 11,
                               color: "var(--console-fg2)",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              maxWidth: "100%",
                             }}
                           >
                             {item.maskedKey}
@@ -746,7 +750,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
                       </div>
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10, marginTop: 10 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 10, marginTop: 10 }}>
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
                           <span style={{ color: "var(--console-fg3)" }}>{c.apikeys.quotaLabel}</span>
@@ -790,7 +794,7 @@ export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: Con
               <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.studio.subtitle}</div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: 10 }}>
               <div className="c2a-panel">
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
                   <ShieldCheck size={14} style={{ color: "var(--console-healthy-text)" }} />

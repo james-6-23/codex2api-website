@@ -9,7 +9,7 @@
       const root = document.documentElement;
       if (root.dataset.theme === "night") return true;
       if (root.dataset.theme === "day") return false;
-      return matchMedia("(prefers-color-scheme: dark)").matches;
+      return true;
     };
 
     const renderAll = async () => {

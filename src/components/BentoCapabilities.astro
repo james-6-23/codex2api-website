@@ -1,0 +1,893 @@
+---
+import type { Language } from "@/i18n/routes";
+import type { TranslationSchema } from "@/i18n/translations";
+
+interface Props {
+  lang: Language;
+  features: TranslationSchema["features"];
+}
+
+const { lang, features } = Astro.props;
+
+const copy =
+  lang === "zh"
+    ? {
+        stripLabel: "实时微动效 · 视口外自动休眠",
+        pauseLabel: "暂停动效",
+        playLabel: "播放动效",
+        pauseTitle: "暂停实时微动效（WCAG 2.2.2）",
+        playTitle: "恢复实时微动效",
+        endpoints: [
+          { path: "/v1/responses", tag: "HTTP & WS" },
+          { path: "/v1/messages", tag: "Claude 原生" },
+          { path: "/v1/chat/completions", tag: "OpenAI 兼容" },
+          { path: "/v1/images/jobs", tag: "4K 异步生图" },
+        ],
+        oauthStatus: "PKCE · OAuth auto-refresh · TTL 58m",
+        oauthBadge: "保活在线",
+        tiers: [
+          { name: "healthy", cap: "8/8", tone: "ok" },
+          { name: "warm", cap: "4/8", tone: "warn" },
+          { name: "risky", cap: "1/8", tone: "err" },
+          { name: "banned", cap: "0/8", tone: "muted" },
+        ],
+        portals: [
+          { path: "/admin/", role: "控制台" },
+          { path: "/image-studio", role: "生图台" },
+          { path: "/key-usage", role: "查额度" },
+          { path: "/account-portal", role: "号池提交" },
+        ],
+        window5h: "5h 重置窗口",
+        window7d: "7d 周预算",
+        deployGroupLabel: "切换部署拓扑形态",
+        pgLabel: "PostgreSQL 18 + Redis 7",
+        sqliteLabel: "SQLite + Memory",
+        pgBind: "0.0.0.0:8080 · 集群模式",
+        sqliteBind: "127.0.0.1:8080 · 单容器",
+        pgNodes: ["Codex2API Go", "PostgreSQL 18", "Redis 7"],
+        sqliteNodes: ["Codex2API Go", "SQLite WAL", "In-Memory"],
+        pgFile: "docker-compose.yml",
+        sqliteFile: "docker-compose.sqlite.yml",
+      }
+    : {
+        stripLabel: "Live telemetry · Auto-hibernates offscreen",
+        pauseLabel: "Pause motion",
+        playLabel: "Play motion",
+        pauseTitle: "Pause live micro-animations (WCAG 2.2.2)",
+        playTitle: "Resume live micro-animations",
+        endpoints: [
+          { path: "/v1/responses", tag: "HTTP & WS" },
+          { path: "/v1/messages", tag: "Native Claude" },
+          { path: "/v1/chat/completions", tag: "OpenAI Compat" },
+          { path: "/v1/images/jobs", tag: "4K Async" },
+        ],
+        oauthStatus: "PKCE · OAuth auto-refresh · TTL 58m",
+        oauthBadge: "AUTO-RENEW",
+        tiers: [
+          { name: "healthy", cap: "8/8", tone: "ok" },
+          { name: "warm", cap: "4/8", tone: "warn" },
+          { name: "risky", cap: "1/8", tone: "err" },
+          { name: "banned", cap: "0/8", tone: "muted" },
+        ],
+        portals: [
+          { path: "/admin/", role: "Console" },
+          { path: "/image-studio", role: "Studio" },
+          { path: "/key-usage", role: "Quota" },
+          { path: "/account-portal", role: "Submit" },
+        ],
+        window5h: "5h Reset Window",
+        window7d: "7d Weekly Budget",
+        deployGroupLabel: "Switch deployment topology mode",
+        pgLabel: "PostgreSQL 18 + Redis 7",
+        sqliteLabel: "SQLite + Memory",
+        pgBind: "0.0.0.0:8080 · Cluster",
+        sqliteBind: "127.0.0.1:8080 · Single Container",
+        pgNodes: ["Codex2API Go", "PostgreSQL 18", "Redis 7"],
+        sqliteNodes: ["Codex2API Go", "SQLite WAL", "In-Memory"],
+        pgFile: "docker-compose.yml",
+        sqliteFile: "docker-compose.sqlite.yml",
+      };
+
+const items = features.items;
+const spans = ["bento-span-7", "bento-span-5", "bento-span-5", "bento-span-7", "bento-span-6", "bento-span-6"];
+---
+
+<div class="bento-wrap" data-bento-root data-motion-active="true">
+  <div class="bento-toolbar">
+    <div class="bento-status mono">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>{copy.stripLabel}</span>
+    </div>
+    <button
+      type="button"
+      class="bento-motion-btn motion-toggle mono"
+      data-motion-toggle
+      data-label-pause={copy.pauseTitle}
+      data-label-play={copy.playTitle}
+      data-short-pause={copy.pauseLabel}
+      data-short-play={copy.playLabel}
+      aria-label={copy.pauseTitle}
+      title={copy.pauseTitle}
+    >
+      <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+        <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+      </svg>
+      <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="7 5 19 12 7 19 7 5"></polygon>
+      </svg>
+      <span data-motion-label>{copy.pauseLabel}</span>
+    </button>
+  </div>
+
+  <div class="bento-grid" data-reveal>
+    {items.map((feat, idx) => (
+      <article class={`spot-card bento-card ${spans[idx] ?? "bento-span-6"}`}>
+        <div class="bento-top">
+          <span class="bento-index mono">{String(idx + 1).padStart(2, "0")}</span>
+          <span class="bento-signal" aria-hidden="true"></span>
+        </div>
+
+        <h3>{feat.title}</h3>
+        <p class="bento-desc">{feat.description}</p>
+
+        {/* Card 0: Protocol Endpoint Matrix */}
+        {idx === 0 && (
+          <div class="bento-visual bento-matrix" aria-label="Unified protocol endpoints">
+            {copy.endpoints.map((ep) => (
+              <div class="ep-chip">
+                <code class="mono ep-path">{ep.path}</code>
+                <span class="mono ep-tag">{ep.tag}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Card 1: OAuth Token Auto-Renewal Heartbeat Waveform */}
+        {idx === 1 && (
+          <div class="bento-visual bento-heartbeat">
+            <div class="hb-head mono">
+              <span class="hb-badge">{copy.oauthBadge}</span>
+              <span class="hb-ttl">TTL 58m</span>
+            </div>
+            <svg viewBox="0 0 280 56" class="hb-svg" role="img" aria-label={copy.oauthStatus}>
+              <defs>
+                <linearGradient id="c2a-hb-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--sig-ok)" stop-opacity="0.2"></stop>
+                  <stop offset="55%" stop-color="var(--sig-cyan)" stop-opacity="0.95"></stop>
+                  <stop offset="100%" stop-color="var(--sig-ok)" stop-opacity="1"></stop>
+                </linearGradient>
+              </defs>
+              <g class="hb-grid" aria-hidden="true">
+                <line x1="0" y1="14" x2="280" y2="14" />
+                <line x1="0" y1="28" x2="280" y2="28" />
+                <line x1="0" y1="42" x2="280" y2="42" />
+                <line x1="70" y1="0" x2="70" y2="56" />
+                <line x1="140" y1="0" x2="140" y2="56" />
+                <line x1="210" y1="0" x2="210" y2="56" />
+              </g>
+              <path
+                d="M 4 30 L 58 30 L 68 30 L 76 18 L 84 42 L 94 10 L 103 46 L 111 26 L 118 30 L 182 30 L 190 20 L 198 39 L 206 13 L 214 44 L 222 27 L 229 30 L 276 30"
+                class="hb-base"
+              />
+              <path
+                d="M 4 30 L 58 30 L 68 30 L 76 18 L 84 42 L 94 10 L 103 46 L 111 26 L 118 30 L 182 30 L 190 20 L 198 39 L 206 13 L 214 44 L 222 27 L 229 30 L 276 30"
+                class="hb-pulse"
+                stroke="url(#c2a-hb-grad)"
+              />
+              <circle cx="276" cy="30" r="3.5" class="hb-dot" />
+            </svg>
+            <div class="hb-foot mono">{copy.oauthStatus}</div>
+          </div>
+        )}
+
+        {/* Card 2: 4-Tier Health Badge Strip */}
+        {idx === 2 && (
+          <div class="bento-visual bento-tiers">
+            {copy.tiers.map((tier) => (
+              <div class={`tier-pill tier-pill--${tier.tone}`}>
+                <span class="tier-dot" aria-hidden="true"></span>
+                <span class="mono tier-name">{tier.name}</span>
+                <span class="mono tier-cap">{tier.cap}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Card 3: Standalone Portal Badges */}
+        {idx === 3 && (
+          <div class="bento-visual bento-portals">
+            {copy.portals.map((portal) => (
+              <div class="portal-badge">
+                <code class="mono portal-path">{portal.path}</code>
+                <span class="portal-role">{portal.role}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Card 4: Live 5h / 7d Window Billing Progress Bars */}
+        {idx === 4 && (
+          <div class="bento-visual bento-billing">
+            <div class="bill-row">
+              <div class="bill-meta">
+                <span class="bill-title">{copy.window5h}</span>
+                <span class="mono bill-val">$14.20 / $50.00 · 28%</span>
+                <span class="mono bill-reset">↺ 2h 14m</span>
+              </div>
+              <div class="bill-track" role="progressbar" aria-valuenow={28} aria-valuemin={0} aria-valuemax={100} aria-label={copy.window5h}>
+                <div class="bill-fill bill-fill--5h" style="width: 28%"></div>
+              </div>
+            </div>
+            <div class="bill-row">
+              <div class="bill-meta">
+                <span class="bill-title">{copy.window7d}</span>
+                <span class="mono bill-val">$86.40 / $200.00 · 43%</span>
+                <span class="mono bill-reset">↺ 4d 09h</span>
+              </div>
+              <div class="bill-track" role="progressbar" aria-valuenow={43} aria-valuemin={0} aria-valuemax={100} aria-label={copy.window7d}>
+                <div class="bill-fill bill-fill--7d" style="width: 43%"></div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Card 5: Interactive PG+Redis / SQLite Dual-Mode Morph Switch */}
+        {idx === 5 && (
+          <div
+            class="bento-visual bento-deploy"
+            data-deploy-morph
+            data-mode="pg"
+            data-pg-bind={copy.pgBind}
+            data-sqlite-bind={copy.sqliteBind}
+            data-pg-nodes={JSON.stringify(copy.pgNodes)}
+            data-sqlite-nodes={JSON.stringify(copy.sqliteNodes)}
+            data-pg-file={copy.pgFile}
+            data-sqlite-file={copy.sqliteFile}
+          >
+            <div class="morph-switch" role="group" aria-label={copy.deployGroupLabel}>
+              <button
+                type="button"
+                class="morph-btn mono"
+                data-morph-btn="pg"
+                aria-pressed="true"
+              >
+                {copy.pgLabel}
+              </button>
+              <button
+                type="button"
+                class="morph-btn mono"
+                data-morph-btn="sqlite"
+                aria-pressed="false"
+              >
+                {copy.sqliteLabel}
+              </button>
+            </div>
+
+            <div class="morph-stage">
+              <div class="morph-nodes" data-morph-nodes>
+                {copy.pgNodes.map((n, ni) => (
+                  <>
+                    {ni > 0 && <span class="morph-link" aria-hidden="true">→</span>}
+                    <span class="morph-node mono">{n}</span>
+                  </>
+                ))}
+              </div>
+              <div class="morph-meta mono">
+                <span class="morph-pill" data-morph-bind>{copy.pgBind}</span>
+                <span class="morph-file" data-morph-file>{copy.pgFile}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </article>
+    ))}
+  </div>
+</div>
+
+<script>
+  import { observeViewportMotion } from "../scripts/choreography";
+
+  const roots = document.querySelectorAll<HTMLElement>("[data-bento-root]");
+  for (const root of roots) {
+    observeViewportMotion(root, () => {}, 0.01);
+
+    const morph = root.querySelector<HTMLElement>("[data-deploy-morph]");
+    if (!morph) continue;
+
+    const buttons = [...morph.querySelectorAll<HTMLButtonElement>("[data-morph-btn]")];
+    const nodesContainer = morph.querySelector<HTMLElement>("[data-morph-nodes]");
+    const bindEl = morph.querySelector<HTMLElement>("[data-morph-bind]");
+    const fileEl = morph.querySelector<HTMLElement>("[data-morph-file]");
+
+    const pgNodes: string[] = JSON.parse(morph.dataset.pgNodes ?? "[]");
+    const sqliteNodes: string[] = JSON.parse(morph.dataset.sqliteNodes ?? "[]");
+
+    const setMode = (mode: "pg" | "sqlite") => {
+      morph.dataset.mode = mode;
+      buttons.forEach((btn) => {
+        const active = btn.dataset.morphBtn === mode;
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      if (bindEl) {
+        bindEl.textContent = mode === "pg" ? (morph.dataset.pgBind ?? "") : (morph.dataset.sqliteBind ?? "");
+      }
+      if (fileEl) {
+        fileEl.textContent = mode === "pg" ? (morph.dataset.pgFile ?? "") : (morph.dataset.sqliteFile ?? "");
+      }
+      if (nodesContainer) {
+        const list = mode === "pg" ? pgNodes : sqliteNodes;
+        nodesContainer.replaceChildren();
+        list.forEach((name, idx) => {
+          if (idx > 0) {
+            const link = document.createElement("span");
+            link.className = "morph-link";
+            link.setAttribute("aria-hidden", "true");
+            link.textContent = "→";
+            nodesContainer.appendChild(link);
+          }
+          const node = document.createElement("span");
+          node.className = "morph-node mono";
+          node.textContent = name;
+          nodesContainer.appendChild(node);
+        });
+      }
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.morphBtn === "sqlite" ? "sqlite" : "pg";
+        setMode(mode);
+      });
+    });
+  }
+</script>
+
+<style>
+  .bento-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .bento-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+  }
+
+  .bento-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    color: var(--fg-muted);
+  }
+
+  .bento-motion-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.3rem 0.68rem;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--fg-muted);
+    font-size: 0.73rem;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 var(--rim-highlight);
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .bento-motion-btn:hover {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+
+  .bento-motion-btn svg {
+    width: 0.88rem;
+    height: 0.88rem;
+  }
+
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .bento-span-7 {
+    grid-column: span 7;
+  }
+
+  .bento-span-5 {
+    grid-column: span 5;
+  }
+
+  .bento-span-6 {
+    grid-column: span 6;
+  }
+
+  @media (width <= 64rem) {
+    .bento-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .bento-span-7,
+    .bento-span-5,
+    .bento-span-6 {
+      grid-column: span 1;
+    }
+  }
+
+  @media (width <= 42rem) {
+    .bento-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bento-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.72rem;
+    min-width: 0;
+  }
+
+  .bento-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bento-index {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  :root[data-theme="day"] .bento-index {
+    color: var(--accent);
+  }
+
+  .bento-signal {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--line-strong);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .bento-card:hover .bento-signal {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .bento-card h3 {
+    font-size: 1.1rem;
+    line-height: 1.3;
+  }
+
+  .bento-desc {
+    font-size: 0.89rem;
+    line-height: 1.65;
+    color: var(--fg-muted);
+  }
+
+  .bento-visual {
+    margin-top: auto;
+    padding: 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 72%, var(--surface-2));
+    min-width: 0;
+  }
+
+  :root[data-theme="day"] .bento-visual {
+    background: var(--bg);
+  }
+
+  /* Card 0: Protocol Matrix */
+  .bento-matrix {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (width <= 32rem) {
+    .bento-matrix {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .ep-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    min-width: 0;
+  }
+
+  .ep-path {
+    font-size: 0.74rem;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ep-tag {
+    flex: none;
+    font-size: 0.66rem;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 0.14rem 0.42rem;
+    border-radius: 5px;
+  }
+
+  :root[data-theme="day"] .ep-tag {
+    color: var(--accent);
+  }
+
+  /* Card 1: OAuth Heartbeat Waveform */
+  .bento-heartbeat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .hb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.68rem;
+  }
+
+  .hb-badge {
+    color: var(--sig-ok);
+    background: var(--sig-ok-soft);
+    padding: 0.14rem 0.45rem;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+
+  .hb-ttl {
+    color: var(--fg-dim);
+  }
+
+  .hb-svg {
+    width: 100%;
+    height: 52px;
+    display: block;
+  }
+
+  .hb-grid line {
+    stroke: var(--line);
+    stroke-width: 0.75;
+    stroke-dasharray: 2 3;
+  }
+
+  .hb-base {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .hb-pulse {
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 90 280;
+    stroke-dashoffset: 0;
+  }
+
+  .hb-dot {
+    fill: var(--sig-ok);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hb-pulse {
+      animation: c2a-hb-travel 2.8s linear infinite;
+    }
+    @keyframes c2a-hb-travel {
+      from {
+        stroke-dashoffset: 370;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+
+  .hb-foot {
+    font-size: 0.7rem;
+    color: var(--fg-dim);
+  }
+
+  /* Card 2: 4-Tier Health Badge Strip */
+  .bento-tiers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.48rem;
+  }
+
+  .tier-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.6rem;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 0.72rem;
+  }
+
+  .tier-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    flex: none;
+  }
+
+  .tier-name {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .tier-cap {
+    margin-left: auto;
+    color: var(--fg-dim);
+    font-size: 0.69rem;
+  }
+
+  .tier-pill--ok .tier-dot {
+    background: var(--sig-ok);
+  }
+  .tier-pill--warn .tier-dot {
+    background: var(--sig-warn);
+  }
+  .tier-pill--err .tier-dot {
+    background: var(--sig-err);
+  }
+  .tier-pill--muted .tier-dot {
+    background: var(--fg-dim);
+  }
+
+  /* Card 3: Standalone Portals */
+  .bento-portals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (width <= 32rem) {
+    .bento-portals {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .portal-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    min-width: 0;
+  }
+
+  .portal-path {
+    font-size: 0.74rem;
+    color: var(--sig-cyan);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-theme="day"] .portal-path {
+    color: var(--accent);
+  }
+
+  .portal-role {
+    flex: none;
+    font-size: 0.72rem;
+    color: var(--fg-muted);
+  }
+
+  /* Card 4: Live 5h / 7d Billing Progress Bars */
+  .bento-billing {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .bill-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .bill-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.73rem;
+  }
+
+  .bill-title {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .bill-val {
+    color: var(--fg-muted);
+    margin-left: auto;
+  }
+
+  .bill-reset {
+    color: var(--sig-cyan);
+    background: color-mix(in srgb, var(--sig-cyan) 12%, transparent);
+    padding: 0.1rem 0.42rem;
+    border-radius: 5px;
+    font-size: 0.67rem;
+  }
+
+  :root[data-theme="day"] .bill-reset {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .bill-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .bill-fill {
+    position: relative;
+    height: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bill-fill--5h {
+    background: linear-gradient(90deg, var(--sig-ok), var(--sig-cyan));
+  }
+
+  .bill-fill--7d {
+    background: linear-gradient(90deg, var(--accent), var(--sig-violet));
+  }
+
+  .bill-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+    transform: translateX(-100%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bill-fill::after {
+      animation: c2a-bar-sweep 3.2s var(--ease-mechanical) infinite;
+    }
+    @keyframes c2a-bar-sweep {
+      0% {
+        transform: translateX(-100%);
+      }
+      55%,
+      100% {
+        transform: translateX(180%);
+      }
+    }
+  }
+
+  /* Card 5: PG+Redis / SQLite Dual-Mode Morph Switch */
+  .bento-deploy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .morph-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    padding: 0.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .morph-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-muted);
+    padding: 0.36rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.71rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.18s var(--ease-mechanical), color 0.18s ease, border-color 0.18s ease;
+  }
+
+  .morph-btn:hover {
+    color: var(--fg);
+  }
+
+  .morph-btn[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--fg);
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+    font-weight: 600;
+  }
+
+  .morph-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .morph-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  :global(.morph-node) {
+    font-size: 0.69rem;
+    padding: 0.2rem 0.48rem;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  :global(.morph-link) {
+    font-size: 0.72rem;
+    color: var(--accent);
+  }
+
+  .morph-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    font-size: 0.69rem;
+  }
+
+  .morph-pill {
+    color: var(--sig-ok);
+    background: var(--sig-ok-soft);
+    padding: 0.14rem 0.48rem;
+    border-radius: 5px;
+  }
+
+  .morph-file {
+    color: var(--fg-dim);
+  }
+</style>

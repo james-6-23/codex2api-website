@@ -1,205 +1,179 @@
 /**
  * Codex2API Zero-Dependency Motion & Choreography Engine
- * - CSS Custom Highlight API typewriter (zero DOM text splitting)
- * - Telemetry lock-on reticle frames
- * - Clip-path signal sweeps & quintic numeric counters
- * - Pointer-tracked specular spotlights & subtle magnetic buttons
+ * - Viewport-hibernated motion lifecycle (`IntersectionObserver` + `visibilitychange` + WCAG pause + `prefers-reduced-motion`)
+ * - Restrained compositor-only scroll reveals (`[data-reveal]`) & sweeps (`[data-sweep]`)
+ * - Quintic numeric counters (`[data-count]`)
+ * - Pointer-tracked specular spotlights (`.spot-card`) & subtle magnetic pull (`[data-magnetic]`)
  */
 
-const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MOTION_EVENT = "c2a:motion-change";
 
-function gaussianRandom(): number {
-  return Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+const reducedMotionQuery =
+  typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+let globalMotionPaused = false;
+let initialized = false;
+
+export function isReducedMotion(): boolean {
+  return Boolean(reducedMotionQuery?.matches);
 }
 
-/** Collect all non-empty text nodes under an element */
-function collectTextNodes(root: Element): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  let n = walker.nextNode();
-  while (n) {
-    if (n.textContent && n.textContent.length > 0) {
-      nodes.push(n as Text);
-    }
-    n = walker.nextNode();
+export function isGlobalMotionPaused(): boolean {
+  if (typeof document === "undefined") return globalMotionPaused;
+  return globalMotionPaused || document.documentElement.dataset.motionPaused === "true";
+}
+
+function dispatchMotionChange(): void {
+  if (typeof document === "undefined") return;
+  document.dispatchEvent(
+    new CustomEvent(MOTION_EVENT, {
+      detail: {
+        paused: isGlobalMotionPaused(),
+        reduced: isReducedMotion(),
+      },
+    }),
+  );
+}
+
+export function setGlobalMotionPaused(paused: boolean): void {
+  const next = Boolean(paused);
+  globalMotionPaused = next;
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.motionPaused = next ? "true" : "false";
   }
-  return nodes;
+  dispatchMotionChange();
+}
+
+if (reducedMotionQuery) {
+  reducedMotionQuery.addEventListener("change", () => {
+    if (isReducedMotion() && typeof document !== "undefined") {
+      document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
+        el.dataset.reveal = "visible";
+      });
+      document.querySelectorAll<HTMLElement>("[data-sweep]").forEach((el) => {
+        el.dataset.sweep = "done";
+      });
+    }
+    dispatchMotionChange();
+  });
 }
 
 /**
- * Typewriter reveal using the native CSS Custom Highlight API (`::highlight(c2a-untyped)`).
- * Leaves the DOM completely untouched for SEO, accessibility, and copy-paste.
+ * Shared viewport hibernation controller for rAF loops, SVG animations, and live sandboxes.
+ * Automatically pauses when offscreen (`IntersectionObserver`), tab hidden (`visibilitychange`),
+ * reduced motion (`prefers-reduced-motion: reduce`), or user global pause (`[data-motion-toggle]`).
  */
-function initHighlightTypewriter() {
-  const targets = [...document.querySelectorAll<HTMLElement>("[data-type]")];
-  if (!targets.length || prefersReducedMotion()) return;
-  const highlights = (CSS as unknown as { highlights?: Map<string, Highlight> }).highlights;
-  if (!highlights || typeof Highlight === "undefined") return;
+export function observeViewportMotion(
+  el: Element,
+  onChange: (active: boolean) => void,
+  threshold = 0.01,
+): () => void {
+  if (typeof window === "undefined") return () => {};
 
-  const activeRanges = new Map<HTMLElement, Range[]>();
+  const rect = el.getBoundingClientRect();
+  let inView =
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.top < (window.innerHeight || document.documentElement.clientHeight);
+  let lastActive: boolean | null = null;
 
-  const syncHighlight = () => {
-    const all: Range[] = [];
-    for (const list of activeRanges.values()) {
-      for (const r of list) all.push(r);
-    }
-    if (all.length) {
-      highlights.set("c2a-untyped", new Highlight(...all));
-    } else {
-      highlights.delete("c2a-untyped");
+  const evaluate = () => {
+    const active = inView && !document.hidden && !isReducedMotion() && !isGlobalMotionPaused();
+    el.setAttribute("data-motion-active", active ? "true" : "false");
+    if (active !== lastActive) {
+      lastActive = active;
+      onChange(active);
     }
   };
 
-  // Pre-mask targets with full untyped ranges
-  for (const el of targets) {
-    const nodes = collectTextNodes(el);
-    const ranges = nodes.map((node) => {
-      const r = document.createRange();
-      r.setStart(node, 0);
-      r.setEnd(node, node.textContent?.length ?? 0);
-      return r;
-    });
-    activeRanges.set(el, ranges);
-  }
-  syncHighlight();
-
-  const playType = (el: HTMLElement) => {
-    const nodes = collectTextNodes(el);
-    const chars: Array<{ node: Text; offset: number; ch: string }> = [];
-    for (const node of nodes) {
-      const text = node.textContent ?? "";
-      for (let i = 0; i < text.length; i++) {
-        chars.push({ node, offset: i, ch: text[i] });
-      }
-    }
-    if (!chars.length) {
-      activeRanges.delete(el);
-      syncHighlight();
-      return;
-    }
-
-    const baseDelay = Number(el.dataset.typeSpeed ?? 22);
-    let idx = 0;
-
-    const step = () => {
-      idx += 1;
-      if (idx >= chars.length) {
-        activeRanges.delete(el);
-        syncHighlight();
-        return;
-      }
-
-      // Build remaining untyped ranges from idx onward
-      const cur = chars[idx];
-      const nodeIdx = nodes.indexOf(cur.node);
-      const remaining: Range[] = [];
-      for (let ni = nodeIdx; ni < nodes.length; ni++) {
-        const node = nodes[ni];
-        const start = ni === nodeIdx ? cur.offset : 0;
-        const end = node.textContent?.length ?? 0;
-        if (start < end) {
-          const r = document.createRange();
-          r.setStart(node, start);
-          r.setEnd(node, end);
-          remaining.push(r);
+  let io: IntersectionObserver | null = null;
+  if ("IntersectionObserver" in window) {
+    io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === el) {
+            inView = entry.isIntersecting;
+            evaluate();
+          }
         }
-      }
-      activeRanges.set(el, remaining);
-      syncHighlight();
+      },
+      { threshold },
+    );
+    io.observe(el);
+  } else {
+    inView = true;
+  }
 
-      // Natural human/telemetry cadence using log-normal jitter
-      const jitter = Math.exp(Math.log(baseDelay) + 0.32 * gaussianRandom());
-      const pause = /[,.;:!?，。、：]/.test(cur.ch) ? jitter * 2.2 : /\s/.test(cur.ch) ? jitter * 1.25 : jitter;
-      window.setTimeout(step, Math.max(10, Math.min(pause, 95)));
-    };
+  document.addEventListener("visibilitychange", evaluate);
+  document.addEventListener(MOTION_EVENT, evaluate);
 
-    window.setTimeout(step, 70);
+  evaluate();
+
+  return () => {
+    io?.disconnect();
+    document.removeEventListener("visibilitychange", evaluate);
+    document.removeEventListener(MOTION_EVENT, evaluate);
   };
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          const el = entry.target as HTMLElement;
-          io.unobserve(el);
-          playType(el);
-        }
-      }
-    },
-    { threshold: 0.15 },
-  );
-
-  for (const el of targets) {
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) {
-      playType(el);
-    } else {
-      io.observe(el);
-    }
-  }
 }
 
-/**
- * Telemetry Lock-On Reticle: briefly snaps 4 corner brackets & a monospace status badge
- * onto featured panels when they enter the viewport.
- */
-function initLockReticles() {
-  const hosts = [...document.querySelectorAll<HTMLElement>("[data-lock]")];
-  if (!hosts.length || prefersReducedMotion()) return;
+function syncMotionToggleButtons(): void {
+  const paused = isGlobalMotionPaused();
+  document.querySelectorAll<HTMLButtonElement>("[data-motion-toggle]").forEach((btn) => {
+    btn.dataset.motionState = paused ? "paused" : "playing";
+    const playLabel = btn.dataset.labelPlay ?? "Play animations";
+    const pauseLabel = btn.dataset.labelPause ?? "Pause animations";
+    const activeLabel = paused ? playLabel : pauseLabel;
+    btn.setAttribute("aria-label", activeLabel);
+    btn.title = activeLabel;
 
-  const triggerLock = (el: HTMLElement) => {
-    el.classList.add("lock-host");
-    const label = el.dataset.lock || "LOCKED";
-    const reticle = document.createElement("div");
-    reticle.className = "lock-reticle";
-    reticle.setAttribute("aria-hidden", "true");
-    reticle.innerHTML = `<i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="lock-badge">${label}</span>`;
-    el.appendChild(reticle);
+    const textSlot = btn.querySelector<HTMLElement>("[data-motion-label]");
+    if (textSlot) {
+      const shortPlay = btn.dataset.shortPlay ?? playLabel;
+      const shortPause = btn.dataset.shortPause ?? pauseLabel;
+      textSlot.textContent = paused ? shortPlay : shortPause;
+    }
+  });
+}
 
-    requestAnimationFrame(() => {
-      reticle.classList.add("is-active");
-    });
-
-    window.setTimeout(() => {
-      reticle.classList.remove("is-active");
-      window.setTimeout(() => reticle.remove(), 480);
-    }, 1150);
-  };
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          const el = entry.target as HTMLElement;
-          io.unobserve(el);
-          triggerLock(el);
-        }
-      }
-    },
-    { threshold: 0.2 },
-  );
-
-  hosts.forEach((el) => io.observe(el));
+function initMotionToggleControls(): void {
+  if (typeof document === "undefined") return;
+  if (!document.documentElement.dataset.motionPaused) {
+    document.documentElement.dataset.motionPaused = isGlobalMotionPaused() ? "true" : "false";
+  }
+  syncMotionToggleButtons();
+  document.addEventListener(MOTION_EVENT, syncMotionToggleButtons);
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-motion-toggle]");
+    if (!btn) return;
+    setGlobalMotionPaused(!isGlobalMotionPaused());
+  });
 }
 
 /**
  * Quintic smooth numeric roll-up counters (`data-count="99.7"`, `data-suffix="%"`, `data-decimals="1"`)
  */
-function initCounters() {
+function initCounters(): void {
   const els = [...document.querySelectorAll<HTMLElement>("[data-count]")];
-  if (!els.length || prefersReducedMotion()) return;
+  if (!els.length || isReducedMotion()) return;
 
   const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
 
   const animateCount = (el: HTMLElement) => {
+    if (isReducedMotion() || isGlobalMotionPaused()) return;
     const target = Number(el.dataset.count);
     if (!Number.isFinite(target)) return;
     const decimals = Number(el.dataset.decimals ?? 0);
     const prefix = el.dataset.prefix ?? "";
     const suffix = el.dataset.suffix ?? "";
-    const duration = 900;
+    const duration = 760;
     const t0 = performance.now();
 
     const frame = (now: number) => {
+      if (isReducedMotion() || isGlobalMotionPaused()) {
+        el.textContent = `${prefix}${target.toFixed(decimals)}${suffix}`;
+        return;
+      }
       const p = Math.min(1, (now - t0) / duration);
       const value = target * easeOutQuint(p);
       el.textContent = `${prefix}${value.toFixed(decimals)}${suffix}`;
@@ -207,6 +181,8 @@ function initCounters() {
     };
     requestAnimationFrame(frame);
   };
+
+  if (!("IntersectionObserver" in window)) return;
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -218,20 +194,20 @@ function initCounters() {
         }
       }
     },
-    { threshold: 0.25 },
+    { threshold: 0.2 },
   );
 
   els.forEach((el) => io.observe(el));
 }
 
 /**
- * Clip-path sweeps and standard scroll reveals
+ * Restrained compositor-only scroll reveals & sweeps
  */
-function initRevealsAndSweeps() {
+function initRevealsAndSweeps(): void {
   const reveals = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
   const sweeps = [...document.querySelectorAll<HTMLElement>("[data-sweep]")];
 
-  if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+  if (isReducedMotion() || !("IntersectionObserver" in window)) {
     reveals.forEach((el) => (el.dataset.reveal = "visible"));
     sweeps.forEach((el) => (el.dataset.sweep = "done"));
     return;
@@ -248,7 +224,7 @@ function initRevealsAndSweeps() {
         }
       }
     },
-    { rootMargin: "0px 0px 60px 0px", threshold: 0 },
+    { rootMargin: "0px 0px 48px 0px", threshold: 0 },
   );
 
   for (const el of [...reveals, ...sweeps]) {
@@ -264,13 +240,13 @@ function initRevealsAndSweeps() {
 /**
  * Pointer-tracked specular spotlight on `.spot-card` & subtle magnetic pull on `[data-magnetic]`
  */
-function initPointerEffects() {
-  if (prefersReducedMotion() || window.matchMedia("(hover: none)").matches) return;
+function initPointerEffects(): void {
+  if (isReducedMotion() || window.matchMedia("(hover: none)").matches) return;
 
   document.addEventListener(
     "pointermove",
     (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || isReducedMotion() || isGlobalMotionPaused()) return;
       const card = (e.target as HTMLElement | null)?.closest<HTMLElement>(".spot-card");
       if (card) {
         const rect = card.getBoundingClientRect();
@@ -281,8 +257,8 @@ function initPointerEffects() {
       const mag = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-magnetic]");
       if (mag) {
         const rect = mag.getBoundingClientRect();
-        const dx = ((e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) * 4;
-        const dy = ((e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) * 3;
+        const dx = ((e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) * 3.5;
+        const dy = ((e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) * 2.5;
         mag.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
       }
     },
@@ -297,10 +273,14 @@ function initPointerEffects() {
   });
 }
 
-export function bootChoreography() {
+export function bootChoreography(): void {
+  if (initialized) {
+    syncMotionToggleButtons();
+    return;
+  }
+  initialized = true;
+  initMotionToggleControls();
   initRevealsAndSweeps();
-  initHighlightTypewriter();
-  initLockReticles();
   initCounters();
   initPointerEffects();
 }

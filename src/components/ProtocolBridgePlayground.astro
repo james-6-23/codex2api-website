@@ -1,0 +1,978 @@
+---
+import type { Language } from "@/i18n/routes";
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+
+interface ProtocolSpec {
+  id: "responses" | "messages" | "chat" | "images";
+  label: string;
+  method: string;
+  endpoint: string;
+  affinity: string;
+  requestLines: Array<{ key?: string; raw: string }>;
+  steps: Array<{ num: string; title: string; detail: string }>;
+  targetChannel: string;
+  targetAccount: string;
+  overhead: string;
+  runLabel: string;
+  frames: string[];
+}
+
+const ui =
+  lang === "zh"
+    ? {
+        tablistLabel: "选择要桥接测试的 API 协议",
+        ingressTitle: "客户端入口请求",
+        bridgeTitle: "标准化桥接脉冲",
+        egressTitle: "上游路由与实时响应",
+        targetLabel: "目标渠道",
+        accountLabel: "选中账号",
+        overheadLabel: "网关开销",
+        clearLabel: "清空输出",
+        idleHint: "点击右侧按钮触发模拟流式帧或异步任务状态流...",
+        streamingStatus: "流式推送中",
+        completedStatus: "已完成",
+        hibernatedStatus: "视口外休眠",
+        clearedStatus: "已清空",
+        readyStatus: "就绪",
+      }
+    : {
+        tablistLabel: "Select API protocol to test bridge translation",
+        ingressTitle: "Client Ingress",
+        bridgeTitle: "Normalized Bridge Pulse",
+        egressTitle: "Upstream Target & SSE Output",
+        targetLabel: "Upstream Target",
+        accountLabel: "Selected Account",
+        overheadLabel: "Overhead",
+        clearLabel: "Clear",
+        idleHint: "Trigger the simulation button to stream live SSE frames or async 4K job states...",
+        streamingStatus: "STREAMING",
+        completedStatus: "COMPLETED",
+        hibernatedStatus: "HIBERNATED",
+        clearedStatus: "CLEARED",
+        readyStatus: "READY",
+      };
+
+const PROTOCOLS: ProtocolSpec[] =
+  lang === "zh"
+    ? [
+        {
+          id: "responses",
+          label: "OpenAI Responses",
+          method: "POST",
+          endpoint: "/v1/responses",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "gpt-5.4-codex",' },
+            { key: '"input"', raw: '  "input": "审计 auth.Store 分桶锁",' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"reasoning"', raw: '  "reasoning": { "effort": "medium" }' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "API Key 鉴权 + 敏感规则校验" },
+            { num: "02", title: "Schema Normalize", detail: "Responses HTTP/WS 帧归一化" },
+            { num: "03", title: "auth.Store Affinity", detail: "usr_42 粘性哈希 → codex-01" },
+            { num: "04", title: "Upstream Stream/Job", detail: "Codex 原生 Responses SSE 透传" },
+          ],
+          targetChannel: "Codex (OpenAI)",
+          targetAccount: "codex-01 (score 99)",
+          overhead: "1.6ms",
+          runLabel: "模拟 SSE 流式响应",
+          frames: [
+            "event: response.created",
+            'data: {"id":"resp_9f2a","status":"in_progress","account":"codex-01"}',
+            "event: response.output_text.delta",
+            'data: {"delta":"auth.Store indexed 引擎使用 O(1) 内存分桶"}',
+            "event: response.output_text.delta",
+            'data: {"delta":"，消除大号池线性扫描开销。"}',
+            "event: response.completed",
+            'data: {"status":"completed","usage":{"input_tokens":142,"output_tokens":38}}',
+          ],
+        },
+        {
+          id: "messages",
+          label: "Anthropic Messages",
+          method: "POST",
+          endpoint: "/v1/messages",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "claude-sonnet-4-6",' },
+            { key: '"max_tokens"', raw: '  "max_tokens": 1024,' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"messages"', raw: '  "messages": [{"role":"user","content":"检查 429 冷却"}]' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "x-api-key 校验 + 渠道白名单" },
+            { num: "02", title: "Schema Normalize", detail: "Messages 高保真协议直通" },
+            { num: "03", title: "auth.Store Affinity", detail: "usr_42 命中 claude-oauth-04" },
+            { num: "04", title: "Upstream Stream/Job", detail: "Anthropic 原生 SSE 事件流" },
+          ],
+          targetChannel: "Claude (Anthropic)",
+          targetAccount: "claude-oauth-04 (score 97)",
+          overhead: "1.4ms",
+          runLabel: "模拟 SSE 流式响应",
+          frames: [
+            "event: message_start",
+            'data: {"type":"message_start","message":{"id":"msg_01c","model":"claude-sonnet-4-6"}}',
+            "event: content_block_delta",
+            'data: {"type":"content_block_delta","delta":{"text":"账号触发 429 后"}}',
+            "event: content_block_delta",
+            'data: {"type":"content_block_delta","delta":{"text":"自动进入冷却并将流量切换至健康副本。"}}',
+            "event: message_stop",
+            'data: {"type":"message_stop","usage":{"input_tokens":96,"output_tokens":29}}',
+          ],
+        },
+        {
+          id: "chat",
+          label: "Chat Completions",
+          method: "POST",
+          endpoint: "/v1/chat/completions",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "kiro-claude-sonnet",' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"messages"', raw: '  "messages": [{"role":"user","content":"Bridge check"}]' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "Bearer Key 鉴权 + 预算预扣" },
+            { num: "02", title: "Schema Normalize", detail: "Chat ↔ Kiro/Codex 双向桥接" },
+            { num: "03", title: "auth.Store Affinity", detail: "usr_42 路由至 kiro-aws-02" },
+            { num: "04", title: "Upstream Stream/Job", detail: "标准 choices[].delta 块输出" },
+          ],
+          targetChannel: "Codex / Kiro Bridge",
+          targetAccount: "kiro-aws-02 (score 93)",
+          overhead: "1.8ms",
+          runLabel: "模拟 SSE 流式响应",
+          frames: [
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"role":"assistant"}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"content":"Protocol bridge active: "}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"content":"OpenAI Chat -> Kiro EventStream."}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"finish_reason":"stop"}]}',
+            "data: [DONE]",
+          ],
+        },
+        {
+          id: "images",
+          label: "Images 4K Job",
+          method: "POST",
+          endpoint: "/v1/images/jobs",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "gpt-image-1.5",' },
+            { key: '"size"', raw: '  "size": "3840x2160",' },
+            { key: '"quality"', raw: '  "quality": "4k-cover",' },
+            { key: '"prompt"', raw: '  "prompt": "Carbon telemetry prism UI"' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "校验生图配额与 Prompt 安全规则" },
+            { num: "02", title: "Schema Normalize", detail: "封装异步 4K Job 任务载荷" },
+            { num: "03", title: "auth.Store Affinity", detail: "分发至 img-worker-01 并发槽位" },
+            { num: "04", title: "Upstream Stream/Job", detail: "异步生图 + 4K Cover 超分落盘" },
+          ],
+          targetChannel: "Image Worker",
+          targetAccount: "img-worker-01 (score 96)",
+          overhead: "2.1ms",
+          runLabel: "触发 4K 生图任务",
+          frames: [
+            "event: job.queued",
+            'data: {"job_id":"img_4k_702","status":"queued","resolution":"3840x2160"}',
+            "event: job.progress",
+            'data: {"job_id":"img_4k_702","status":"upscaling (cover)","progress":64}',
+            "event: job.completed",
+            'data: {"job_id":"img_4k_702","status":"completed","url":"/assets/4k/img_4k_702.png"}',
+          ],
+        },
+      ]
+    : [
+        {
+          id: "responses",
+          label: "OpenAI Responses",
+          method: "POST",
+          endpoint: "/v1/responses",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "gpt-5.4-codex",' },
+            { key: '"input"', raw: '  "input": "Audit auth.Store bucket lock",' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"reasoning"', raw: '  "reasoning": { "effort": "medium" }' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "API Key auth + prompt filter pass" },
+            { num: "02", title: "Schema Normalize", detail: "Normalize Responses HTTP/WS payload" },
+            { num: "03", title: "auth.Store Affinity", detail: "Hash usr_42 → codex-01" },
+            { num: "04", title: "Upstream Stream/Job", detail: "Native Codex Responses SSE stream" },
+          ],
+          targetChannel: "Codex (OpenAI)",
+          targetAccount: "codex-01 (score 99)",
+          overhead: "1.6ms",
+          runLabel: "Simulate SSE Stream",
+          frames: [
+            "event: response.created",
+            'data: {"id":"resp_9f2a","status":"in_progress","account":"codex-01"}',
+            "event: response.output_text.delta",
+            'data: {"delta":"auth.Store indexed uses O(1) memory buckets"}',
+            "event: response.output_text.delta",
+            'data: {"delta":" to eliminate linear pool scans."}',
+            "event: response.completed",
+            'data: {"status":"completed","usage":{"input_tokens":142,"output_tokens":38}}',
+          ],
+        },
+        {
+          id: "messages",
+          label: "Anthropic Messages",
+          method: "POST",
+          endpoint: "/v1/messages",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "claude-sonnet-4-6",' },
+            { key: '"max_tokens"', raw: '  "max_tokens": 1024,' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"messages"', raw: '  "messages": [{"role":"user","content":"Check 429 cooldown"}]' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "x-api-key verify + channel policy" },
+            { num: "02", title: "Schema Normalize", detail: "High-fidelity Anthropic passthrough" },
+            { num: "03", title: "auth.Store Affinity", detail: "Hash usr_42 → claude-oauth-04" },
+            { num: "04", title: "Upstream Stream/Job", detail: "Native Anthropic SSE event stream" },
+          ],
+          targetChannel: "Claude (Anthropic)",
+          targetAccount: "claude-oauth-04 (score 97)",
+          overhead: "1.4ms",
+          runLabel: "Simulate SSE Stream",
+          frames: [
+            "event: message_start",
+            'data: {"type":"message_start","message":{"id":"msg_01c","model":"claude-sonnet-4-6"}}',
+            "event: content_block_delta",
+            'data: {"type":"content_block_delta","delta":{"text":"On HTTP 429 cooldown, "}}',
+            "event: content_block_delta",
+            'data: {"type":"content_block_delta","delta":{"text":"traffic shifts cleanly to healthy replicas."}}',
+            "event: message_stop",
+            'data: {"type":"message_stop","usage":{"input_tokens":96,"output_tokens":29}}',
+          ],
+        },
+        {
+          id: "chat",
+          label: "Chat Completions",
+          method: "POST",
+          endpoint: "/v1/chat/completions",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "kiro-claude-sonnet",' },
+            { key: '"stream"', raw: '  "stream": true,' },
+            { key: '"messages"', raw: '  "messages": [{"role":"user","content":"Bridge check"}]' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "Bearer Key auth + budget hold" },
+            { num: "02", title: "Schema Normalize", detail: "Chat ↔ Kiro/Codex schema bridge" },
+            { num: "03", title: "auth.Store Affinity", detail: "Hash usr_42 → kiro-aws-02" },
+            { num: "04", title: "Upstream Stream/Job", detail: "OpenAI choices[].delta chunk stream" },
+          ],
+          targetChannel: "Codex / Kiro Bridge",
+          targetAccount: "kiro-aws-02 (score 93)",
+          overhead: "1.8ms",
+          runLabel: "Simulate SSE Stream",
+          frames: [
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"role":"assistant"}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"content":"Protocol bridge active: "}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"delta":{"content":"OpenAI Chat -> Kiro EventStream."}}]}',
+            'data: {"id":"chatcmpl-8a4","choices":[{"finish_reason":"stop"}]}',
+            "data: [DONE]",
+          ],
+        },
+        {
+          id: "images",
+          label: "Images 4K Job",
+          method: "POST",
+          endpoint: "/v1/images/jobs",
+          affinity: "X-Codex2API-Affinity-Key: usr_42",
+          requestLines: [
+            { raw: "{" },
+            { key: '"model"', raw: '  "model": "gpt-image-1.5",' },
+            { key: '"size"', raw: '  "size": "3840x2160",' },
+            { key: '"quality"', raw: '  "quality": "4k-cover",' },
+            { key: '"prompt"', raw: '  "prompt": "Carbon telemetry prism UI"' },
+            { raw: "}" },
+          ],
+          steps: [
+            { num: "01", title: "Auth & Prompt Guard", detail: "Check image quota & prompt guard" },
+            { num: "02", title: "Schema Normalize", detail: "Wrap async 4K job payload" },
+            { num: "03", title: "auth.Store Affinity", detail: "Dispatch to img-worker-01 slot" },
+            { num: "04", title: "Upstream Stream/Job", detail: "Async render + 4K cover upscale" },
+          ],
+          targetChannel: "Image Worker",
+          targetAccount: "img-worker-01 (score 96)",
+          overhead: "2.1ms",
+          runLabel: "Trigger 4K Job",
+          frames: [
+            "event: job.queued",
+            'data: {"job_id":"img_4k_702","status":"queued","resolution":"3840x2160"}',
+            "event: job.progress",
+            'data: {"job_id":"img_4k_702","status":"upscaling (cover)","progress":64}',
+            "event: job.completed",
+            'data: {"job_id":"img_4k_702","status":"completed","url":"/assets/4k/img_4k_702.png"}',
+          ],
+        },
+      ];
+---
+
+<div
+  class="bridge-shell"
+  data-bridge-root
+  data-motion-active="true"
+  data-status-ready={ui.readyStatus}
+  data-status-streaming={ui.streamingStatus}
+  data-status-completed={ui.completedStatus}
+  data-status-hibernated={ui.hibernatedStatus}
+  data-status-cleared={ui.clearedStatus}
+  data-idle-hint={ui.idleHint}
+>
+  <div class="bridge-bar">
+    <div class="bridge-tablist" role="tablist" aria-label={ui.tablistLabel}>
+      {PROTOCOLS.map((p, idx) => {
+        const selected = idx === 0;
+        return (
+          <button
+            type="button"
+            role="tab"
+            id={`bridge-tab-${p.id}`}
+            aria-selected={selected ? "true" : "false"}
+            aria-controls={`bridge-panel-${p.id}`}
+            tabindex={selected ? 0 : -1}
+            class="bridge-tab mono"
+            data-bridge-tab={p.id}
+          >
+            <span class="bridge-tab__method">{p.method}</span>
+            <span>{p.label}</span>
+          </button>
+        );
+      })}
+    </div>
+
+    <div class="bridge-bar-meta mono">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span data-bridge-state>{ui.readyStatus}</span>
+    </div>
+  </div>
+
+  {PROTOCOLS.map((p, idx) => {
+    const selected = idx === 0;
+    return (
+      <div
+        role="tabpanel"
+        id={`bridge-panel-${p.id}`}
+        aria-labelledby={`bridge-tab-${p.id}`}
+        hidden={!selected}
+        data-bridge-panel={p.id}
+        data-frames={JSON.stringify(p.frames)}
+      >
+        <div class="bridge-grid">
+          {/* Left Panel: Client Ingress */}
+          <section class="bridge-stage bridge-stage--in">
+            <header class="stage-head">
+              <span class="stage-kicker mono">01 · {ui.ingressTitle}</span>
+              <span class="endpoint-badge mono">
+                <strong>{p.method}</strong> {p.endpoint}
+              </span>
+            </header>
+
+            <div class="affinity-pill mono">{p.affinity}</div>
+
+            <pre class="bridge-pre"><code>{p.requestLines.map((line) => (
+              <span class="bridge-code-line">{line.raw}</span>
+            ))}</code></pre>
+          </section>
+
+          {/* Center Panel: Normalized Bridge Pulse */}
+          <section class="bridge-stage bridge-stage--pulse">
+            <header class="stage-head">
+              <span class="stage-kicker mono">02 · {ui.bridgeTitle}</span>
+              <span class="mono bridge-overhead-badge">⚡ {p.overhead}</span>
+            </header>
+
+            <div class="pulse-pipeline">
+              <div class="pulse-beam-wrap" aria-hidden="true">
+                <svg viewBox="0 0 12 220" class="pulse-beam-svg" preserveAspectRatio="none">
+                  <line x1="6" y1="8" x2="6" y2="212" class="beam-track" />
+                  <line x1="6" y1="8" x2="6" y2="212" class="beam-signal" />
+                </svg>
+              </div>
+              <ol class="pulse-steps">
+                {p.steps.map((step) => (
+                  <li class="pulse-step">
+                    <span class="step-num mono">{step.num}</span>
+                    <div class="step-body">
+                      <div class="step-title">{step.title}</div>
+                      <div class="step-detail">{step.detail}</div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          {/* Right Panel: Upstream Target & Simulated SSE Output */}
+          <section class="bridge-stage bridge-stage--out">
+            <header class="stage-head">
+              <span class="stage-kicker mono">03 · {ui.egressTitle}</span>
+            </header>
+
+            <dl class="egress-meta">
+              <div class="egress-stat">
+                <dt>{ui.targetLabel}</dt>
+                <dd class="mono">{p.targetChannel}</dd>
+              </div>
+              <div class="egress-stat">
+                <dt>{ui.accountLabel}</dt>
+                <dd class="mono">{p.targetAccount}</dd>
+              </div>
+              <div class="egress-stat">
+                <dt>{ui.overheadLabel}</dt>
+                <dd class="mono egress-ok">{p.overhead}</dd>
+              </div>
+            </dl>
+
+            <div class="egress-actions">
+              <button type="button" class="btn btn--primary btn--sm mono" data-bridge-run>
+                ▶ {p.runLabel}
+              </button>
+              <button type="button" class="btn btn--surface btn--sm mono" data-bridge-clear>
+                {ui.clearLabel}
+              </button>
+            </div>
+
+            <div class="sse-console" role="region" aria-label={ui.egressTitle} aria-live="polite">
+              <pre class="sse-log mono" data-bridge-log>{ui.idleHint}</pre>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  import { observeViewportMotion, isReducedMotion } from "../scripts/choreography";
+
+  const roots = document.querySelectorAll<HTMLElement>("[data-bridge-root]");
+  for (const root of roots) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-bridge-tab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-bridge-panel]")];
+    const stateEl = root.querySelector<HTMLElement>("[data-bridge-state]");
+
+    let activeTimers: number[] = [];
+    let isViewportActive = true;
+
+    const clearAllTimers = () => {
+      for (const id of activeTimers) {
+        window.clearTimeout(id);
+      }
+      activeTimers = [];
+    };
+
+    const setStatus = (text: string, tone: "idle" | "live" | "ok" = "idle") => {
+      if (!stateEl) return;
+      stateEl.textContent = text;
+      stateEl.dataset.tone = tone;
+    };
+
+    const getActivePanel = (): HTMLElement | undefined => panels.find((p) => !p.hidden);
+
+    const resetPanelLog = (panel: HTMLElement) => {
+      const log = panel.querySelector<HTMLElement>("[data-bridge-log]");
+      if (log) {
+        log.textContent = root.dataset.idleHint ?? "";
+      }
+    };
+
+    const activateTab = (nextTab: HTMLButtonElement, moveFocus = false) => {
+      const targetId = nextTab.dataset.bridgeTab;
+      clearAllTimers();
+      setStatus(root.dataset.statusReady ?? "READY", "idle");
+
+      tabs.forEach((tab) => {
+        const selected = tab === nextTab;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+
+      panels.forEach((panel) => {
+        const match = panel.dataset.bridgePanel === targetId;
+        panel.hidden = !match;
+      });
+
+      // Trigger subtle beam pulse class restart
+      root.classList.remove("is-switching");
+      void root.offsetWidth;
+      root.classList.add("is-switching");
+
+      if (moveFocus) {
+        nextTab.focus();
+        nextTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => {
+        activateTab(tab, false);
+        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+
+      tab.addEventListener("keydown", (e) => {
+        let nextIdx: number | null = null;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabs.length - 1;
+
+        if (nextIdx !== null) {
+          e.preventDefault();
+          activateTab(tabs[nextIdx], true);
+        }
+      });
+    });
+
+    const runSimulation = (panel: HTMLElement) => {
+      clearAllTimers();
+      const log = panel.querySelector<HTMLElement>("[data-bridge-log]");
+      if (!log) return;
+
+      const frames: string[] = JSON.parse(panel.dataset.frames ?? "[]");
+      if (!frames.length) return;
+
+      if (isReducedMotion()) {
+        log.textContent = frames.join("\n");
+        setStatus(root.dataset.statusCompleted ?? "COMPLETED", "ok");
+        return;
+      }
+
+      if (!isViewportActive) {
+        setStatus(root.dataset.statusHibernated ?? "HIBERNATED", "idle");
+        return;
+      }
+
+      log.textContent = "";
+      setStatus(root.dataset.statusStreaming ?? "STREAMING", "live");
+
+      frames.forEach((frame, i) => {
+        const timerId = window.setTimeout(() => {
+          log.textContent = log.textContent ? `${log.textContent}\n${frame}` : frame;
+          if (i === frames.length - 1) {
+            setStatus(root.dataset.statusCompleted ?? "COMPLETED", "ok");
+          }
+        }, i * 165);
+        activeTimers.push(timerId);
+      });
+    };
+
+    panels.forEach((panel) => {
+      const runBtn = panel.querySelector<HTMLButtonElement>("[data-bridge-run]");
+      const clearBtn = panel.querySelector<HTMLButtonElement>("[data-bridge-clear]");
+
+      runBtn?.addEventListener("click", () => runSimulation(panel));
+      clearBtn?.addEventListener("click", () => {
+        clearAllTimers();
+        resetPanelLog(panel);
+        setStatus(root.dataset.statusCleared ?? "CLEARED", "idle");
+      });
+    });
+
+    observeViewportMotion(
+      root,
+      (active) => {
+        isViewportActive = active;
+        if (!active) {
+          if (activeTimers.length > 0) {
+            clearAllTimers();
+            const current = getActivePanel();
+            if (current && stateEl?.dataset.tone === "live") {
+              setStatus(root.dataset.statusHibernated ?? "HIBERNATED", "idle");
+            }
+          }
+        }
+      },
+      0.01,
+    );
+  }
+</script>
+
+<style>
+  .bridge-shell {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .bridge-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 1rem 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .bridge-tablist {
+    display: flex;
+    align-items: stretch;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  .bridge-tablist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bridge-tab {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.85rem 0.72rem;
+    border: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .bridge-tab:hover {
+    color: var(--fg);
+  }
+
+  .bridge-tab[aria-selected="true"] {
+    color: var(--fg);
+  }
+
+  /* WCAG 1.4.1 non-color-only indicator via border pseudo-element */
+  .bridge-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.25rem 0;
+    border-block-end: 2px solid var(--accent);
+  }
+
+  .bridge-tab__method {
+    font-size: 0.65rem;
+    padding: 0.12rem 0.36rem;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+
+  :root[data-theme="day"] .bridge-tab__method {
+    color: var(--accent);
+  }
+
+  .bridge-bar-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-bottom: 0.55rem;
+    font-size: 0.72rem;
+    color: var(--fg-muted);
+  }
+
+  [data-bridge-state][data-tone="live"] {
+    color: var(--sig-cyan);
+  }
+  [data-bridge-state][data-tone="ok"] {
+    color: var(--sig-ok);
+  }
+
+  .bridge-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.96fr) minmax(0, 1.12fr);
+    gap: 1px;
+    background: var(--line);
+  }
+
+  @media (width <= 64rem) {
+    .bridge-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .bridge-stage {
+    background: var(--surface);
+    padding: clamp(1rem, 2vw, 1.35rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+
+  .bridge-stage--pulse {
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 45%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 75%),
+      var(--surface);
+  }
+
+  .stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+
+  .stage-kicker {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+
+  .endpoint-badge {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  .endpoint-badge strong {
+    color: var(--sig-ok);
+    margin-right: 0.25rem;
+  }
+
+  .affinity-pill {
+    font-size: 0.71rem;
+    color: var(--sig-cyan);
+    background: color-mix(in srgb, var(--sig-cyan) 10%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--sig-cyan) 24%, var(--line));
+    padding: 0.34rem 0.65rem;
+    border-radius: 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root[data-theme="day"] .affinity-pill {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  }
+
+  .bridge-pre {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font: 400 0.77rem / 1.65 var(--mono);
+    color: var(--fg);
+    overflow-x: auto;
+    max-width: 100%;
+    flex: 1;
+  }
+
+  .bridge-code-line {
+    display: block;
+    white-space: pre;
+  }
+
+  .bridge-overhead-badge {
+    font-size: 0.7rem;
+    color: var(--sig-ok);
+    background: var(--sig-ok-soft);
+    padding: 0.16rem 0.48rem;
+    border-radius: 5px;
+  }
+
+  .pulse-pipeline {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: stretch;
+    flex: 1;
+  }
+
+  .pulse-beam-wrap {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .pulse-beam-svg {
+    width: 12px;
+    height: 100%;
+    min-height: 190px;
+  }
+
+  .beam-track {
+    stroke: var(--line-strong);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .beam-signal {
+    stroke: var(--accent);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 42 180;
+    stroke-dashoffset: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .beam-signal {
+      animation: c2a-beam-flow 2.4s linear infinite;
+    }
+    @keyframes c2a-beam-flow {
+      from {
+        stroke-dashoffset: 222;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+
+  .pulse-steps {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.55rem;
+  }
+
+  .pulse-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.52rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface-2) 65%, var(--surface));
+    transition: border-color 0.2s var(--ease-mechanical);
+  }
+
+  .bridge-shell.is-switching .pulse-step {
+    border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  }
+
+  .step-num {
+    flex: none;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    padding: 0.14rem 0.42rem;
+    border-radius: 5px;
+    margin-top: 0.1rem;
+  }
+
+  :root[data-theme="day"] .step-num {
+    color: var(--accent);
+  }
+
+  .step-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--fg);
+    line-height: 1.25;
+  }
+
+  .step-detail {
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+    margin-top: 0.16rem;
+    line-height: 1.4;
+  }
+
+  .egress-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (width <= 36rem) {
+    .egress-meta {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .egress-stat {
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    min-width: 0;
+  }
+
+  .egress-stat dt {
+    font-size: 0.68rem;
+    color: var(--fg-dim);
+  }
+
+  .egress-stat dd {
+    margin-top: 0.2rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .egress-stat dd.egress-ok {
+    color: var(--sig-ok);
+  }
+
+  .egress-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sse-console {
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    padding: 0.78rem 0.9rem;
+    min-height: 8.6rem;
+    flex: 1;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .sse-log {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.62;
+    color: var(--fg-muted);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>

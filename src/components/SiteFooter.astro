@@ -1,6 +1,4 @@
 ---
-import logoDark from "@/assets/logo.png";
-import logoLight from "@/assets/logo-light.png";
 import { getLocalizedPath, type Language } from "@/i18n/routes";
 import { translations } from "@/i18n/translations";
 import { getLatestVersion } from "@/lib/changelog";
@@ -20,11 +18,16 @@ const year = new Date().getFullYear();
   <div class="shell foot-grid">
     <div class="foot-lead">
       <a class="brand" href={getLocalizedPath("/", lang)}>
-        <img class="brand-mark brand-mark--light" src={logoLight.src} width="22" height="22" alt="" />
-        <img class="brand-mark brand-mark--dark" src={logoDark.src} width="22" height="22" alt="" />
+        <span class="brand-prism brand-prism--sm" aria-hidden="true">
+          <img class="brand-prism__img" src="/favicon-transparent.png?v=2" width="18" height="18" alt="" />
+        </span>
         <span>Codex2API</span>
       </a>
       <p>{t.footer.tagline}</p>
+      <div class="foot-badges">
+        <span class="foot-pill">Go 1.24 · Astro 7</span>
+        <span class="foot-pill">MIT License</span>
+      </div>
     </div>
 
     <div class="foot-group">

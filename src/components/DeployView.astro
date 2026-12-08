@@ -26,7 +26,7 @@ const defaultMode = dp.modes[0];
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>{dp.latestVersion} · v{latestVersion}</span>
-        <h1 class="page-h1" data-type data-type-speed="20">{dp.title}</h1>
+        <h1 class="page-h1">{dp.title}</h1>
         <p class="sec-aside">{dp.subtitle}</p>
       </div>
 
@@ -35,8 +35,7 @@ const defaultMode = dp.modes[0];
         <p>{dp.quickDesc}</p>
       </div>
 
-      <div class="lock-host" data-lock="ONE-CLICK WIZARD · deploy.sh" data-reveal>
-      <div class="code-shell">
+      <div class="code-shell" data-reveal>
         <div class="code-shell__bar">
           <span class="code-shell__file">terminal — deploy.sh</span>
           <button
@@ -50,7 +49,6 @@ const defaultMode = dp.modes[0];
           </button>
         </div>
         <pre class="code-shell__pre"><code><span class="code-line code-line--changed"><span class="code-line__no">$</span><span>{SITE_LINKS.deployScript}</span></span></code></pre>
-      </div>
       </div>
 
       <div class="spot-grid spot-grid--3 steps-grid" data-reveal>
@@ -199,6 +197,24 @@ const defaultMode = dp.modes[0];
   .page-h1 {
     font-size: clamp(2rem, 4vw, 3.15rem);
     line-height: 1.1;
+    background: linear-gradient(180deg, #ffffff 18%, #cbd8ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  :root[data-theme="day"] .page-h1 {
+    background: linear-gradient(180deg, #0b0f17 18%, #1e3a8a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .page-h1 {
+      background: none;
+      color: CanvasText;
+    }
   }
 
   .sub-head {
@@ -227,11 +243,16 @@ const defaultMode = dp.modes[0];
   .step-num {
     display: inline-block;
     font-size: 0.7rem;
-    color: var(--accent);
+    color: var(--accent-hover);
     background: var(--accent-soft);
-    padding: 0.18rem 0.48rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    padding: 0.18rem 0.5rem;
     border-radius: 5px;
     margin-bottom: 0.6rem;
+  }
+
+  :root[data-theme="day"] .step-num {
+    color: var(--accent);
   }
 
   .step-card p {
@@ -241,11 +262,15 @@ const defaultMode = dp.modes[0];
 
   .mode-specs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
     gap: 1rem 1.5rem;
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--line);
-    background: var(--bg);
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--bg));
+  }
+
+  .mode-specs > div {
+    min-width: 0;
   }
 
   .mode-specs dt {
@@ -259,6 +284,7 @@ const defaultMode = dp.modes[0];
   .mode-specs dd {
     font-size: 0.88rem;
     color: var(--fg);
+    overflow-wrap: anywhere;
   }
 
   .ep-title {
@@ -269,8 +295,13 @@ const defaultMode = dp.modes[0];
   .ep-val {
     margin-top: 0.45rem;
     font-size: 0.8rem;
-    color: var(--accent);
+    color: var(--accent-hover);
+    overflow-wrap: anywhere;
     word-break: break-word;
+  }
+
+  :root[data-theme="day"] .ep-val {
+    color: var(--accent);
   }
 
   .ep-desc {
@@ -297,8 +328,9 @@ const defaultMode = dp.modes[0];
 
   .demo-pass {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem 0.55rem;
     font-size: 0.88rem;
     color: var(--fg-muted);
     margin-bottom: 0.7rem;
@@ -317,9 +349,10 @@ const defaultMode = dp.modes[0];
     font-size: 0.84rem;
     line-height: 1.62;
     color: var(--sig-err);
+    border: 1px solid color-mix(in srgb, var(--sig-err) 28%, transparent);
     border-left: 3px solid var(--sig-err);
     background: var(--sig-err-soft);
-    padding: 0.6rem 0.85rem;
+    padding: 0.65rem 0.85rem;
     border-radius: 0 7px 7px 0;
   }
 </style>

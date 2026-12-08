@@ -26,7 +26,7 @@ export function ConsoleShowcase({ lang, latestVersion }: ConsoleShowcaseProps) {
   const activeShot = t.screenshotCaptions[shotIndex] ?? t.screenshotCaptions[0];
 
   return (
-    <div className="code-shell" style={{ borderRadius: "var(--radius-lg)" }}>
+    <div className="code-shell" style={{ borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)" }}>
       {/* Hardware-Grade Control Header */}
       <div className="code-shell__bar">
         <div className="tab-strip" role="tablist" aria-label="Console preview mode">
@@ -51,18 +51,19 @@ export function ConsoleShowcase({ lang, latestVersion }: ConsoleShowcaseProps) {
         </div>
 
         {mode === "interactive" ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem", minWidth: 0 }}>
             {sceneTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={scene === tab.id}
                 onClick={() => setScene(tab.id)}
                 className="mono"
                 style={{
                   border: "1px solid",
-                  borderColor: scene === tab.id ? "var(--accent)" : "transparent",
-                  background: scene === tab.id ? "var(--accent-soft)" : "transparent",
-                  color: scene === tab.id ? "var(--accent)" : "var(--fg-dim)",
+                  borderColor: scene === tab.id ? "color-mix(in srgb, var(--accent) 48%, transparent)" : "transparent",
+                  background: scene === tab.id ? "var(--console-selected)" : "transparent",
+                  color: scene === tab.id ? "var(--console-selected-text)" : "var(--fg-muted)",
                   borderRadius: 6,
                   padding: "0.24rem 0.62rem",
                   fontSize: "0.73rem",
@@ -75,7 +76,7 @@ export function ConsoleShowcase({ lang, latestVersion }: ConsoleShowcaseProps) {
             ))}
           </div>
         ) : (
-          <span className="mono" style={{ fontSize: "0.74rem", color: "var(--fg-dim)" }}>
+          <span className="mono" style={{ fontSize: "0.74rem", color: "var(--fg-muted)" }}>
             {String(shotIndex + 1).padStart(2, "0")} / {String(t.screenshotCaptions.length).padStart(2, "0")} · {activeShot.file}
           </span>
         )}
@@ -115,12 +116,13 @@ export function ConsoleShowcase({ lang, latestVersion }: ConsoleShowcaseProps) {
                 <button
                   key={shot.file}
                   type="button"
+                  aria-pressed={shotIndex === idx}
                   onClick={() => setShotIndex(idx)}
                   className="mono"
                   style={{
                     border: "1px solid",
-                    borderColor: shotIndex === idx ? "var(--accent)" : "var(--line-strong)",
-                    background: shotIndex === idx ? "var(--accent)" : "var(--surface-2)",
+                    borderColor: shotIndex === idx ? "rgba(255, 255, 255, 0.2)" : "var(--line-strong)",
+                    background: shotIndex === idx ? "#2563eb" : "var(--surface-2)",
                     color: shotIndex === idx ? "#ffffff" : "var(--fg-muted)",
                     borderRadius: 7,
                     padding: "0.28rem 0.68rem",

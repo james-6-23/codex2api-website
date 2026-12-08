@@ -1,6 +1,4 @@
 ---
-import logoDark from "@/assets/logo.png";
-import logoLight from "@/assets/logo-light.png";
 import { getLocalizedPath, stripLanguagePrefix, type Language } from "@/i18n/routes";
 import { translations } from "@/i18n/translations";
 import { getLatestVersion } from "@/lib/changelog";
@@ -29,10 +27,11 @@ const navItems = [
 
 <header class="topbar-wrap">
   <div class="topbar">
-    <div style="display:flex;align-items:center;gap:0.65rem">
+    <div class="topbar-brand-cluster">
       <a class="brand" href={getLocalizedPath("/", lang)} aria-label="Codex2API">
-        <img class="brand-mark brand-mark--light" src={logoLight.src} width="25" height="25" alt="" />
-        <img class="brand-mark brand-mark--dark" src={logoDark.src} width="25" height="25" alt="" />
+        <span class="brand-prism" aria-hidden="true">
+          <img class="brand-prism__img" src="/favicon-transparent.png?v=2" width="22" height="22" alt="" />
+        </span>
         <span>Codex2API</span>
       </a>
       <a class="brand-ver" href={getLocalizedPath(`/changelog/${latestVersion}`, lang)} title="Release Notes">
@@ -58,6 +57,24 @@ const navItems = [
       >
         {otherLang === "en" ? "EN" : "中文"}
       </a>
+
+      <button
+        type="button"
+        class="icon-btn motion-toggle"
+        data-motion-toggle
+        data-label-pause={lang === "zh" ? "暂停页面动效" : "Pause page animations"}
+        data-label-play={lang === "zh" ? "恢复页面动效" : "Play page animations"}
+        aria-label={lang === "zh" ? "暂停页面动效" : "Pause page animations"}
+        title={lang === "zh" ? "暂停页面动效" : "Pause page animations"}
+      >
+        <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+        </svg>
+        <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="7 5 19 12 7 19 7 5"></polygon>
+        </svg>
+      </button>
 
       <button
         type="button"
