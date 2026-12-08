@@ -1,0 +1,325 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getLocalizedPath, type Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+import { getLatestVersion } from "@/lib/changelog";
+import { SITE_LINKS } from "@/lib/constants";
+
+interface Props {
+  lang: Language;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = translations[lang];
+const dp = t.deployPage;
+const latestVersion = getLatestVersion();
+
+const title = `${dp.title} — Codex2API`;
+const description = dp.subtitle;
+const defaultMode = dp.modes[0];
+---
+
+<BaseLayout lang={lang} title={title} description={description} currentPath={currentPath}>
+  <!-- Quick Script -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{dp.latestVersion} · v{latestVersion}</span>
+        <h1 class="page-h1" data-type data-type-speed="20">{dp.title}</h1>
+        <p class="sec-aside">{dp.subtitle}</p>
+      </div>
+
+      <div class="sub-head">
+        <h2>{dp.quickTitle}</h2>
+        <p>{dp.quickDesc}</p>
+      </div>
+
+      <div class="lock-host" data-lock="ONE-CLICK WIZARD · deploy.sh" data-reveal>
+      <div class="code-shell">
+        <div class="code-shell__bar">
+          <span class="code-shell__file">terminal — deploy.sh</span>
+          <button
+            type="button"
+            class="copy-btn"
+            data-copy={SITE_LINKS.deployScript}
+            data-label-copy={t.common.copy}
+            data-label-copied={t.common.copied}
+          >
+            {t.common.copy}
+          </button>
+        </div>
+        <pre class="code-shell__pre"><code><span class="code-line code-line--changed"><span class="code-line__no">$</span><span>{SITE_LINKS.deployScript}</span></span></code></pre>
+      </div>
+      </div>
+
+      <div class="spot-grid spot-grid--3 steps-grid" data-reveal>
+        {dp.sixSteps.map((step) => {
+          const [num, ...rest] = step.split(". ");
+          return (
+            <div class="spot-card step-card">
+              <span class="step-num mono">STEP {num.padStart(2, "0")}</span>
+              <p>{rest.join(". ") || step}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Option 2: Deployment Modes -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>TOPOLOGIES</span>
+        <h2>{dp.modesTitle}</h2>
+        <p class="sec-aside">{t.hero.stackNote}</p>
+      </div>
+
+      <div class="code-shell" data-tabs data-reveal>
+        <div class="code-shell__bar">
+          <div class="tab-strip" role="tablist">
+            {dp.modes.map((mode, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-tab-trigger={mode.id}
+                data-tab-file={`${mode.id} — ${mode.bind}`}
+                aria-selected={idx === 0 ? "true" : "false"}
+                class={`tab-btn${idx === 0 ? " is-active" : ""}`}
+              >
+                {mode.name}
+              </button>
+            ))}
+          </div>
+          <div class="code-shell__meta">
+            <span class="code-shell__file" data-tab-filename>{`${defaultMode.id} — ${defaultMode.bind}`}</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-tab-copy
+              data-copy={defaultMode.commands}
+              data-label-copy={t.common.copy}
+              data-label-copied={t.common.copied}
+            >
+              {t.common.copy}
+            </button>
+          </div>
+        </div>
+
+        {dp.modes.map((mode, idx) => {
+          const lines = mode.commands.split("\n");
+          return (
+            <div data-tab-panel={mode.id} data-copy-text={mode.commands} hidden={idx !== 0}>
+              <dl class="mode-specs">
+                <div>
+                  <dt class="mono">{lang === "zh" ? "技术栈" : "Stack"}</dt>
+                  <dd>{mode.stack}</dd>
+                </div>
+                <div>
+                  <dt class="mono">{lang === "zh" ? "默认监听" : "Default Bind"}</dt>
+                  <dd class="mono">{mode.bind}</dd>
+                </div>
+                <div>
+                  <dt class="mono">{lang === "zh" ? "适用场景" : "Best For"}</dt>
+                  <dd>{mode.bestFor}</dd>
+                </div>
+              </dl>
+
+              <pre class="code-shell__pre"><code>{lines.map((line, i) => (
+                <span class={`code-line${line.startsWith("#") ? "" : " code-line--changed"}`}>
+                  <span class="code-line__no">{i + 1}</span>
+                  <span>{line || " "}</span>
+                </span>
+              ))}</code></pre>
+
+              <div class="code-shell__foot">{mode.note}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- First-Run Endpoints + Live Demo + Upgrade -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>OPERATIONS</span>
+        <h2>{dp.firstRunTitle}</h2>
+        <p class="sec-aside">{dp.upgradeDesc}</p>
+      </div>
+
+      <div class="spot-grid spot-grid--3" data-reveal>
+        {dp.firstRunItems.map((item, idx) => (
+          <article class="spot-card">
+            <span class="card-num">{String(idx + 1).padStart(2, "0")}</span>
+            <h3 class="ep-title">{item.label}</h3>
+            <p class="ep-val mono">{item.value}</p>
+            <p class="ep-desc">{item.desc}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="spot-grid spot-grid--2 ops-bottom" data-reveal>
+        <article class="spot-card">
+          <span class="card-num">LIVE DEMO</span>
+          <h3 class="ops-h3">{dp.demoTitle}</h3>
+          <p class="demo-pass">
+            <span>{dp.demoPasswordLabel}:</span>
+            <code class="mono">codex2api</code>
+          </p>
+          <p class="demo-warn">{dp.demoWarning}</p>
+          <div class="actions" style="margin-top:1.25rem">
+            <a class="btn btn--primary btn--sm" href={SITE_LINKS.demo} target="_blank" rel="noopener noreferrer" data-magnetic>
+              {dp.demoBtn} ↗
+            </a>
+          </div>
+        </article>
+
+        <article class="spot-card">
+          <span class="card-num">UPGRADE &amp; BACKUP</span>
+          <h3 class="ops-h3">{dp.upgradeTitle}</h3>
+          <p class="ops-desc">{dp.upgradeDesc}</p>
+          <div class="actions" style="margin-top:1.25rem">
+            <a class="btn btn--surface btn--sm" href={getLocalizedPath("/docs/DEPLOYMENT", lang)}>
+              {lang === "zh" ? "阅读完整部署文档" : "Read Full Deployment Guide"}
+            </a>
+            <a class="btn btn--ghost btn--sm" href={getLocalizedPath("/integrate", lang)}>
+              {t.nav.integrate} →
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-h1 {
+    font-size: clamp(2rem, 4vw, 3.15rem);
+    line-height: 1.1;
+  }
+
+  .sub-head {
+    margin-bottom: 1.25rem;
+    max-width: 48rem;
+  }
+
+  .sub-head h2 {
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+    margin-bottom: 0.4rem;
+  }
+
+  .sub-head p {
+    color: var(--fg-muted);
+    font-size: 0.94rem;
+  }
+
+  .steps-grid {
+    margin-top: 1.25rem;
+  }
+
+  .step-card {
+    padding: 1.1rem 1.25rem;
+  }
+
+  .step-num {
+    display: inline-block;
+    font-size: 0.7rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.18rem 0.48rem;
+    border-radius: 5px;
+    margin-bottom: 0.6rem;
+  }
+
+  .step-card p {
+    font-size: 0.9rem;
+    color: var(--fg);
+  }
+
+  .mode-specs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem 1.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .mode-specs dt {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    margin-bottom: 0.25rem;
+  }
+
+  .mode-specs dd {
+    font-size: 0.88rem;
+    color: var(--fg);
+  }
+
+  .ep-title {
+    margin-top: 0.65rem;
+    font-size: 1.05rem;
+  }
+
+  .ep-val {
+    margin-top: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--accent);
+    word-break: break-word;
+  }
+
+  .ep-desc {
+    margin-top: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--fg-muted);
+  }
+
+  .ops-bottom {
+    margin-top: 1.25rem;
+  }
+
+  .ops-h3 {
+    margin-top: 0.6rem;
+    font-size: 1.15rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .ops-desc {
+    font-size: 0.9rem;
+    color: var(--fg-muted);
+    line-height: 1.68;
+  }
+
+  .demo-pass {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--fg-muted);
+    margin-bottom: 0.7rem;
+  }
+
+  .demo-pass code {
+    padding: 0.16rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+    font-size: 0.82rem;
+  }
+
+  .demo-warn {
+    font-size: 0.84rem;
+    line-height: 1.62;
+    color: var(--sig-err);
+    border-left: 3px solid var(--sig-err);
+    background: var(--sig-err-soft);
+    padding: 0.6rem 0.85rem;
+    border-radius: 0 7px 7px 0;
+  }
+</style>

@@ -1,0 +1,936 @@
+---
+import codexColorUrl from "@lobehub/icons-static-svg/icons/codex-color.svg?url";
+import claudeColorUrl from "@lobehub/icons-static-svg/icons/claude-color.svg?url";
+import antigravityColorUrl from "@lobehub/icons-static-svg/icons/antigravity-color.svg?url";
+import kiroColorUrl from "@lobehub/icons-static-svg/icons/kiro-color.svg?url";
+import grokRawSvg from "@lobehub/icons-static-svg/icons/grok.svg?raw";
+import opencodeRawSvg from "@lobehub/icons-static-svg/icons/opencode.svg?raw";
+import type { Language } from "@/i18n/routes";
+
+interface Props {
+  lang: Language;
+  latestVersion: string;
+}
+
+const { lang, latestVersion } = Astro.props;
+
+const labels =
+  lang === "zh"
+    ? {
+        title: "实时多渠道健康调度拓扑",
+        hint: "点击右侧任意渠道节点模拟 429 限流，观察流量秒级切换",
+        simulate: "模拟 429 故障切换",
+        reset: "恢复全部健康",
+        pause: "暂停动画",
+        play: "继续动画",
+        clients: "下游客户端",
+        core: "Codex2API 核心",
+        channels: "6 大上游渠道池",
+        coreSub: "auth.Store · indexed",
+        initialLog: "POST /v1/responses → codex-01 · 200 OK · 284ms · score 99",
+      }
+    : {
+        title: "Live Multi-Channel Health Scheduler",
+        hint: "Click any upstream channel to trip HTTP 429 cooldown and watch instant failover",
+        simulate: "Simulate 429 Failover",
+        reset: "Restore All Healthy",
+        pause: "Pause",
+        play: "Play",
+        clients: "CLIENTS",
+        core: "CODEX2API CORE",
+        channels: "UPSTREAM POOLS",
+        coreSub: "auth.Store · indexed",
+        initialLog: "POST /v1/responses → codex-01 · 200 OK · 284ms · score 99",
+      };
+
+const CLIENTS = [
+  { id: "codex-cli", name: "Codex CLI", proto: "/v1/responses", icon: "terminal", y: 74 },
+  { id: "claude-code", name: "Claude Code", proto: "/v1/messages", icon: "braces", y: 146 },
+  { id: "openai-sdk", name: "OpenAI SDK", proto: "chat · stream", icon: "code", y: 218 },
+  { id: "img-studio", name: "Image Studio", proto: "/v1/images/jobs", icon: "spark", y: 290 },
+];
+
+const CHANNELS = [
+  { id: "codex", name: "Codex", vendor: "OpenAI", score: 99, ms: 284, color: "#3b82f6", y: 50, img: codexColorUrl, rounded: true },
+  { id: "claude", name: "Claude", vendor: "Anthropic", score: 97, ms: 312, color: "#f59e0b", y: 103, img: claudeColorUrl },
+  { id: "grok", name: "Grok", vendor: "xAI", score: 94, ms: 348, color: "#94a3b8", y: 156, rawSvg: grokRawSvg },
+  { id: "antigravity", name: "Antigravity", vendor: "Google", score: 95, ms: 246, color: "#06b6d4", y: 209, img: antigravityColorUrl },
+  { id: "kiro", name: "Kiro", vendor: "AWS", score: 91, ms: 374, color: "#8b5cf6", y: 262, img: kiroColorUrl },
+  { id: "opencode", name: "OpenCode", vendor: "Zen", score: 96, ms: 268, color: "#10b981", y: 315, rawSvg: opencodeRawSvg },
+];
+---
+
+<div class="lock-host" data-lock={`auth.Store v${latestVersion} · ONLINE`}>
+  <div
+    class="topo-frame"
+    data-topo
+    data-lang={lang}
+    data-label-pause={labels.pause}
+    data-label-play={labels.play}
+  >
+    <!-- Top Instrument Header -->
+    <div class="topo-head">
+      <div class="topo-title-group">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="mono topo-title">{labels.title}</span>
+        <span class="topo-hint">{labels.hint}</span>
+      </div>
+
+      <div class="topo-controls">
+        <button type="button" class="topo-btn topo-btn--warn mono" data-topo-failover>
+          ⚡ {labels.simulate}
+        </button>
+        <button type="button" class="topo-btn mono" data-topo-reset hidden>
+          ↺ {labels.reset}
+        </button>
+        <button type="button" class="topo-btn mono" data-topo-toggle>
+          {labels.pause}
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive SVG Routing Canvas -->
+    <div class="topo-stage">
+      <svg viewBox="0 0 920 364" class="topo-svg" role="img" aria-label={labels.title}>
+        <defs>
+          <filter id="c2a-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="blur"></feGaussianBlur>
+            <feMerge>
+              <feMergeNode in="blur"></feMergeNode>
+              <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+          </filter>
+
+          <filter id="c2a-logo-shadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#2563eb" flood-opacity="0.32"></feDropShadow>
+          </filter>
+
+          <!-- Prismatic aura matching Codex2API's 3D blue/cyan/violet glass logo -->
+          <radialGradient id="c2a-prism-aura" cx="50%" cy="46%" r="54%">
+            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"></stop>
+            <stop offset="48%" stop-color="#22d3ee" stop-opacity="0.14"></stop>
+            <stop offset="76%" stop-color="#a855f7" stop-opacity="0.1"></stop>
+            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"></stop>
+          </radialGradient>
+
+          <linearGradient id="c2a-prism-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3b82f6"></stop>
+            <stop offset="50%" stop-color="#22d3ee"></stop>
+            <stop offset="100%" stop-color="#a855f7"></stop>
+          </linearGradient>
+
+          <linearGradient id="c2a-top-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0"></stop>
+            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.45"></stop>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"></stop>
+          </linearGradient>
+
+          <clipPath id="c2a-ch-clip">
+            <rect width="16" height="16" rx="3.5"></rect>
+          </clipPath>
+        </defs>
+
+        <!-- Column Captions -->
+        <text x="18" y="21" class="svg-col-label">{labels.clients}</text>
+        <text x="460" y="21" text-anchor="middle" class="svg-col-label">{labels.core}</text>
+        <text x="902" y="21" text-anchor="end" class="svg-col-label">{labels.channels}</text>
+
+        <!-- Center Ambient Prism Halo -->
+        <ellipse cx="460" cy="182" rx="176" ry="150" fill="url(#c2a-prism-aura)" class="core-aura" />
+
+        <!-- Ingress Paths (Clients -> Core) -->
+        <g class="topo-paths-in">
+          {CLIENTS.map((c) => (
+            <path
+              id={`path-in-${c.id}`}
+              data-in-path={c.id}
+              d={`M 192 ${c.y} C 276 ${c.y}, 292 182, 358 182`}
+              class="route-wire"
+            />
+          ))}
+        </g>
+
+        <!-- Egress Paths (Core -> Channels) -->
+        <g class="topo-paths-out">
+          {CHANNELS.map((ch) => (
+            <path
+              id={`path-out-${ch.id}`}
+              data-out-path={ch.id}
+              d={`M 562 182 C 632 182, 646 ${ch.y}, 718 ${ch.y}`}
+              class="route-wire route-wire--out"
+              style={`--wire-color:${ch.color}`}
+            />
+          ))}
+        </g>
+
+        <!-- Live Animated Packet Layer -->
+        <g data-topo-packets></g>
+
+        <!-- Left: Client Nodes -->
+        {CLIENTS.map((c) => (
+          <g class="node-card" transform={`translate(18, ${c.y - 25})`}>
+            <rect width="174" height="50" rx="10" class="node-rect" />
+            <rect x="10" y="11" width="28" height="28" rx="7" class="icon-tray" />
+            {c.icon === "terminal" && (
+              <path d="M18 22l4 3-4 3M24 28h5" class="client-svg-icon" />
+            )}
+            {c.icon === "braces" && (
+              <path d="M21 19c-1.5 0-2 .8-2 2v2c0 1-.8 2-1.8 2 1 0 1.8 1 1.8 2v2c0 1.2.5 2 2 2M27 19c1.5 0 2 .8 2 2v2c0 1 .8 2 1.8 2-1 0-1.8 1-1.8 2v2c0 1.2-.5 2-2 2" class="client-svg-icon" />
+            )}
+            {c.icon === "code" && (
+              <path d="M20 21l-3.5 4L20 29M28 21l3.5 4L28 29M25.5 20l-3 10" class="client-svg-icon" />
+            )}
+            {c.icon === "spark" && (
+              <path d="M24 18.5l1.6 4.9 4.9 1.6-4.9 1.6L24 31.5l-1.6-4.9-4.9-1.6 4.9-1.6z" class="client-svg-icon" />
+            )}
+            <circle cx="174" cy="25" r="3.5" class="node-port" />
+            <text x="47" y="22" class="node-name">{c.name}</text>
+            <text x="47" y="37" class="node-sub">{c.proto}</text>
+          </g>
+        ))}
+
+        <!-- Center: Upgraded Codex2API Core Hub with 3D Frosted Prism Logo -->
+        <g class="core-group" transform="translate(358, 82)">
+          <!-- Animated Outer Orbit Ring -->
+          <rect x="-8" y="-8" width="220" height="216" rx="26" class="core-orbit" stroke="url(#c2a-prism-stroke)" />
+          <!-- Reactive Packet Pulse Ring -->
+          <rect x="0" y="0" width="204" height="200" rx="20" class="core-pulse-ring" data-core-pulse stroke="url(#c2a-prism-stroke)" />
+
+          <!-- Main Core Chassis -->
+          <rect width="204" height="200" rx="20" class="core-box" stroke="url(#c2a-prism-stroke)" />
+          <!-- Top Inner Specular Highlight -->
+          <line x1="28" y1="1.2" x2="176" y2="1.2" stroke="url(#c2a-top-sheen)" stroke-width="1.4" />
+
+          <!-- Subtle 4-corner hardware calibration ticks -->
+          <circle cx="14" cy="14" r="1.5" class="core-tick" />
+          <circle cx="190" cy="14" r="1.5" class="core-tick" />
+          <circle cx="14" cy="186" r="1.5" class="core-tick" />
+          <circle cx="190" cy="186" r="1.5" class="core-tick" />
+
+          <!-- Ingress / Egress Glowing Ports -->
+          <circle cx="0" cy="100" r="7" class="port-halo" />
+          <circle cx="0" cy="100" r="4" class="node-port node-port--accent" />
+          <circle cx="204" cy="100" r="7" class="port-halo" />
+          <circle cx="204" cy="100" r="4" class="node-port node-port--accent" />
+
+          <!-- Glowing 3D Frosted Prism Logo Emblem -->
+          <rect x="72" y="16" width="60" height="60" rx="16" class="core-logo-pedestal" />
+          <g class="core-logo-float" filter="url(#c2a-logo-shadow)">
+            <image
+              href="/favicon-transparent.png"
+              x="79"
+              y="22"
+              width="46"
+              height="46"
+              preserveAspectRatio="xMidYMid meet"
+            />
+          </g>
+
+          <!-- Core Identity -->
+          <text x="102" y="96" text-anchor="middle" class="core-kicker">GATEWAY CORE</text>
+          <text x="102" y="121" text-anchor="middle" class="core-name">Codex2API</text>
+          <text x="102" y="140" text-anchor="middle" class="core-sub">{labels.coreSub}</text>
+
+          <!-- Live Health Status Pill -->
+          <g class="core-status-group" data-topo-health-pill>
+            <rect x="24" y="155" width="156" height="28" rx="9" class="core-pill" />
+            <circle cx="44" cy="169" r="3.6" class="core-pill-dot" />
+            <text x="109" y="173" text-anchor="middle" class="core-stat" data-topo-health>6 / 6 HEALTHY</text>
+          </g>
+        </g>
+
+        <!-- Right: 6 Interactive Upstream Channel Nodes with Real Brand Logos -->
+        {CHANNELS.map((ch) => (
+          <g
+            class="node-card node-channel"
+            role="button"
+            tabindex="0"
+            data-channel-node={ch.id}
+            data-channel-name={ch.name}
+            data-channel-score={ch.score}
+            data-channel-ms={ch.ms}
+            data-channel-color={ch.color}
+            aria-pressed="false"
+            transform={`translate(718, ${ch.y - 22})`}
+          >
+            <rect width="184" height="44" rx="10" class="node-rect node-rect--ch" />
+            <circle cx="0" cy="22" r="3.5" class="node-port" style={`fill:${ch.color}`} />
+
+            <!-- Channel Logo Tray -->
+            <rect x="10" y="9" width="26" height="26" rx="7" class="icon-tray" />
+            {ch.img ? (
+              <g transform="translate(15, 14)" clip-path={ch.rounded ? "url(#c2a-ch-clip)" : undefined}>
+                <image href={ch.img} width="16" height="16" preserveAspectRatio="xMidYMid meet" />
+              </g>
+            ) : ch.rawSvg ? (
+              <foreignObject x="15" y="14" width="16" height="16">
+                <div class="fo-mono-icon" set:html={ch.rawSvg} />
+              </foreignObject>
+            ) : null}
+
+            <text x="44" y="20" class="node-name">{ch.name}</text>
+            <text x="44" y="34" class="node-sub" data-ch-meta>{ch.vendor} · {ch.ms}ms</text>
+
+            <circle cx="144" cy="22" r="3.5" class="ch-status-dot" data-ch-dot />
+            <text x="174" y="26" text-anchor="end" class="ch-score" data-ch-score>{ch.score}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+
+    <!-- Bottom Live Routing Trace Bar -->
+    <div class="topo-foot mono">
+      <div class="topo-log-wrap">
+        <span class="topo-badge" data-topo-status>200 OK</span>
+        <span class="topo-log" data-topo-log>{labels.initialLog}</span>
+      </div>
+      <div class="topo-metrics">
+        <span><strong data-topo-rps>428</strong> req/s</span>
+        <span class="topo-sep">·</span>
+        <span>p50 <strong data-topo-ttft>286ms</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const frames = document.querySelectorAll<HTMLElement>("[data-topo]");
+  for (const frame of frames) {
+    const lang = frame.dataset.lang === "en" ? "en" : "zh";
+    const packetLayer = frame.querySelector<SVGGElement>("[data-topo-packets]");
+    const inPaths = [...frame.querySelectorAll<SVGPathElement>("[data-in-path]")];
+    const outPathMap = new Map(
+      [...frame.querySelectorAll<SVGPathElement>("[data-out-path]")].map((p) => [p.dataset.outPath ?? "", p]),
+    );
+    const channelNodes = [...frame.querySelectorAll<SVGGElement>("[data-channel-node]")];
+    const healthEl = frame.querySelector<SVGTextElement>("[data-topo-health]");
+    const healthPillGroup = frame.querySelector<SVGGElement>("[data-topo-health-pill]");
+    const corePulse = frame.querySelector<SVGRectElement>("[data-core-pulse]");
+    const logEl = frame.querySelector<HTMLElement>("[data-topo-log]");
+    const statusEl = frame.querySelector<HTMLElement>("[data-topo-status]");
+    const rpsEl = frame.querySelector<HTMLElement>("[data-topo-rps]");
+    const ttftEl = frame.querySelector<HTMLElement>("[data-topo-ttft]");
+    const failoverBtn = frame.querySelector<HTMLButtonElement>("[data-topo-failover]");
+    const resetBtn = frame.querySelector<HTMLButtonElement>("[data-topo-reset]");
+    const toggleBtn = frame.querySelector<HTMLButtonElement>("[data-topo-toggle]");
+
+    if (!packetLayer || !inPaths.length || !channelNodes.length) continue;
+
+    interface ChannelState {
+      id: string;
+      name: string;
+      score: number;
+      ms: number;
+      color: string;
+      tripped: boolean;
+      el: SVGGElement;
+      wire: SVGPathElement;
+    }
+
+    const channels: ChannelState[] = channelNodes.map((el) => {
+      const id = el.dataset.channelNode ?? "";
+      return {
+        id,
+        name: el.dataset.channelName ?? id,
+        score: Number(el.dataset.channelScore ?? 95),
+        ms: Number(el.dataset.channelMs ?? 300),
+        color: el.dataset.channelColor ?? "#3b82f6",
+        tripped: false,
+        el,
+        wire: outPathMap.get(id)!,
+      };
+    });
+
+    const ROUTES = [
+      "POST /v1/responses",
+      "POST /v1/messages",
+      "POST /v1/chat/completions",
+      "WS /v1/responses",
+      "POST /v1/images/jobs",
+    ];
+
+    const syncHealthUI = () => {
+      const healthyCount = channels.filter((c) => !c.tripped).length;
+      const degraded = healthyCount < channels.length;
+      if (healthEl) {
+        healthEl.textContent = `${healthyCount} / ${channels.length} HEALTHY`;
+      }
+      healthPillGroup?.classList.toggle("is-warn", degraded);
+      if (resetBtn) {
+        resetBtn.hidden = !degraded;
+      }
+    };
+
+    const setChannelTripped = (ch: ChannelState, tripped: boolean) => {
+      const healthyOthers = channels.filter((c) => c.id !== ch.id && !c.tripped);
+      if (tripped && healthyOthers.length === 0) return;
+
+      ch.tripped = tripped;
+      ch.el.classList.toggle("is-tripped", tripped);
+      ch.el.setAttribute("aria-pressed", String(tripped));
+      ch.wire.classList.toggle("is-tripped", tripped);
+
+      const scoreEl = ch.el.querySelector<SVGTextElement>("[data-ch-score]");
+      if (scoreEl) scoreEl.textContent = tripped ? "429" : String(ch.score);
+
+      syncHealthUI();
+
+      const fallback = healthyOthers[0] ?? channels.find((c) => !c.tripped);
+      if (tripped && fallback && logEl && statusEl) {
+        statusEl.textContent = "FAILOVER";
+        statusEl.dataset.tone = "warn";
+        logEl.textContent =
+          lang === "zh"
+            ? `${ch.name} 触发 429 冷却 → 秒级无感切换至 ${fallback.name} (score ${fallback.score}, ${fallback.ms}ms)`
+            : `${ch.name} hit HTTP 429 cooldown → rerouted cleanly to ${fallback.name} (score ${fallback.score}, ${fallback.ms}ms)`;
+      } else if (!tripped && logEl && statusEl) {
+        statusEl.textContent = "RECOVERED";
+        statusEl.dataset.tone = "ok";
+        logEl.textContent =
+          lang === "zh"
+            ? `${ch.name} 恢复探活通过 → 重新加入 healthy 调度池 (score ${ch.score})`
+            : `${ch.name} probe passed → restored to healthy pool (score ${ch.score})`;
+      }
+    };
+
+    for (const ch of channels) {
+      const toggle = () => setChannelTripped(ch, !ch.tripped);
+      ch.el.addEventListener("click", toggle);
+      ch.el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggle();
+        }
+      });
+    }
+
+    failoverBtn?.addEventListener("click", () => {
+      const nextHealthy = channels.find((c) => !c.tripped);
+      if (nextHealthy) {
+        setChannelTripped(nextHealthy, true);
+      } else {
+        channels.forEach((c) => setChannelTripped(c, false));
+      }
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      channels.forEach((c) => {
+        if (c.tripped) setChannelTripped(c, false);
+      });
+    });
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let paused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const updateToggleLabel = () => {
+      if (!toggleBtn) return;
+      toggleBtn.textContent = paused ? (frame.dataset.labelPlay ?? "Play") : (frame.dataset.labelPause ?? "Pause");
+    };
+    updateToggleLabel();
+
+    toggleBtn?.addEventListener("click", () => {
+      paused = !paused;
+      updateToggleLabel();
+    });
+
+    let lastPulseAt = 0;
+    const triggerCorePulse = (now: number) => {
+      if (!corePulse || now - lastPulseAt < 520) return;
+      lastPulseAt = now;
+      corePulse.classList.remove("is-pulsing");
+      void corePulse.getBoundingClientRect();
+      corePulse.classList.add("is-pulsing");
+    };
+
+    interface Packet {
+      stage: "in" | "out";
+      path: SVGPathElement;
+      length: number;
+      progress: number;
+      speed: number;
+      channel: ChannelState;
+      dot: SVGCircleElement;
+      halo: SVGCircleElement;
+    }
+
+    const packets: Packet[] = [];
+
+    const spawnPacket = () => {
+      const healthy = channels.filter((c) => !c.tripped);
+      if (!healthy.length) return;
+      const ch = healthy[Math.floor(Math.random() * healthy.length)];
+      const inPath = inPaths[Math.floor(Math.random() * inPaths.length)];
+
+      const halo = document.createElementNS(SVG_NS, "circle");
+      halo.setAttribute("r", "7");
+      halo.setAttribute("fill", ch.color);
+      halo.setAttribute("opacity", "0.24");
+
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("r", "3.2");
+      dot.setAttribute("fill", ch.color);
+      dot.setAttribute("filter", "url(#c2a-glow)");
+
+      packetLayer.append(halo, dot);
+      packets.push({
+        stage: "in",
+        path: inPath,
+        length: inPath.getTotalLength(),
+        progress: 0,
+        speed: 0.72 + Math.random() * 0.35,
+        channel: ch,
+        dot,
+        halo,
+      });
+    };
+
+    let lastTime = performance.now();
+    let spawnAcc = 0;
+    let traceAcc = 0;
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (!paused && !document.hidden) {
+        spawnAcc += dt;
+        if (spawnAcc > 0.34 && packets.length < 14) {
+          spawnAcc = 0;
+          spawnPacket();
+        }
+
+        traceAcc += dt;
+        if (traceAcc > 2.4) {
+          traceAcc = 0;
+          const healthy = channels.filter((c) => !c.tripped);
+          if (healthy.length && logEl && statusEl) {
+            const pick = healthy[Math.floor(Math.random() * healthy.length)];
+            const route = ROUTES[Math.floor(Math.random() * ROUTES.length)];
+            const latency = pick.ms + Math.round((Math.random() - 0.5) * 28);
+            statusEl.textContent = "200 OK";
+            statusEl.dataset.tone = "ok";
+            logEl.textContent = `${route} → ${pick.name.toLowerCase()}-pool · ${latency}ms · score ${pick.score}`;
+            if (rpsEl) rpsEl.textContent = String(410 + Math.floor(Math.random() * 48));
+            if (ttftEl) ttftEl.textContent = `${latency}ms`;
+          }
+        }
+
+        for (let i = packets.length - 1; i >= 0; i--) {
+          const p = packets[i];
+          p.progress += dt * p.speed;
+
+          if (p.progress >= 1) {
+            if (p.stage === "in") {
+              triggerCorePulse(now);
+              if (p.channel.tripped) {
+                const healthy = channels.filter((c) => !c.tripped);
+                if (healthy.length) {
+                  p.channel = healthy[Math.floor(Math.random() * healthy.length)];
+                  p.dot.setAttribute("fill", p.channel.color);
+                  p.halo.setAttribute("fill", p.channel.color);
+                }
+              }
+              p.stage = "out";
+              p.path = p.channel.wire;
+              p.length = p.path.getTotalLength();
+              p.progress = 0;
+            } else {
+              p.dot.remove();
+              p.halo.remove();
+              packets.splice(i, 1);
+              continue;
+            }
+          }
+
+          const pt = p.path.getPointAtLength(p.progress * p.length);
+          p.dot.setAttribute("cx", pt.x.toFixed(1));
+          p.dot.setAttribute("cy", pt.y.toFixed(1));
+          p.halo.setAttribute("cx", pt.x.toFixed(1));
+          p.halo.setAttribute("cy", pt.y.toFixed(1));
+        }
+      }
+
+      requestAnimationFrame(tick);
+    };
+
+    if (!paused) {
+      spawnPacket();
+      spawnPacket();
+    }
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .topo-frame {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+
+  .topo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.72rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .topo-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .topo-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .topo-hint {
+    font-size: 0.78rem;
+    color: var(--fg-dim);
+  }
+
+  .topo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .topo-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--fg-muted);
+    padding: 0.28rem 0.68rem;
+    border-radius: 7px;
+    font-size: 0.73rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .topo-btn:hover {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+
+  .topo-btn--warn {
+    color: var(--sig-warn);
+    border-color: color-mix(in srgb, var(--sig-warn) 42%, var(--line-strong));
+    background: var(--sig-warn-soft);
+  }
+
+  .topo-btn--warn:hover {
+    border-color: var(--sig-warn);
+    color: var(--sig-warn);
+  }
+
+  .topo-stage {
+    padding: clamp(0.75rem, 2vw, 1.35rem);
+    background: var(--surface);
+    overflow-x: auto;
+  }
+
+  .topo-svg {
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    display: block;
+  }
+
+  .svg-col-label {
+    font: 600 10px / 1 var(--mono);
+    letter-spacing: 0.08em;
+    fill: var(--fg-dim);
+  }
+
+  .route-wire {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    transition: stroke 0.22s ease, opacity 0.22s ease;
+  }
+
+  .route-wire--out {
+    stroke: color-mix(in srgb, var(--wire-color) 46%, var(--line-strong));
+  }
+
+  .route-wire--out.is-tripped {
+    stroke: var(--sig-err);
+    stroke-dasharray: 4 5;
+    opacity: 0.45;
+  }
+
+  .node-rect {
+    fill: var(--bg);
+    stroke: var(--line-strong);
+    stroke-width: 1.1;
+    transition: stroke 0.18s ease, fill 0.18s ease;
+  }
+
+  .icon-tray {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  .client-svg-icon {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .fo-mono-icon {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fg);
+  }
+
+  .fo-mono-icon :global(svg) {
+    width: 15px;
+    height: 15px;
+    display: block;
+  }
+
+  .node-channel {
+    cursor: pointer;
+  }
+
+  .node-channel:hover .node-rect--ch {
+    stroke: var(--accent);
+  }
+
+  .node-channel.is-tripped .node-rect--ch {
+    stroke: var(--sig-err);
+    stroke-dasharray: 4 3;
+    fill: color-mix(in srgb, var(--sig-err) 6%, var(--bg));
+  }
+
+  .node-port {
+    fill: var(--fg-dim);
+  }
+
+  .node-port--accent {
+    fill: var(--accent);
+  }
+
+  .port-halo {
+    fill: var(--accent);
+    fill-opacity: 0.18;
+  }
+
+  .ch-status-dot {
+    fill: var(--sig-ok);
+    transition: fill 0.18s ease;
+  }
+
+  .node-channel.is-tripped .ch-status-dot {
+    fill: var(--sig-err);
+  }
+
+  .node-name {
+    font: 600 12.5px / 1 var(--display);
+    fill: var(--fg);
+  }
+
+  .node-sub {
+    font: 400 10px / 1 var(--mono);
+    fill: var(--fg-dim);
+  }
+
+  .ch-score {
+    font: 600 11px / 1 var(--mono);
+    fill: var(--sig-ok);
+  }
+
+  .node-channel.is-tripped .ch-score {
+    fill: var(--sig-err);
+  }
+
+  /* Center Core Hub Styling */
+  .core-orbit {
+    fill: none;
+    stroke-width: 1.25;
+    stroke-dasharray: 5 7;
+    opacity: 0.55;
+  }
+
+  .core-pulse-ring {
+    fill: none;
+    stroke-width: 1.8;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .core-orbit {
+      animation: c2a-dash-march 16s linear infinite;
+    }
+    @keyframes c2a-dash-march {
+      to {
+        stroke-dashoffset: -120;
+      }
+    }
+
+    .core-logo-float {
+      animation: c2a-logo-levitate 4.4s ease-in-out infinite;
+    }
+    @keyframes c2a-logo-levitate {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-2.8px);
+      }
+    }
+
+    .core-pulse-ring.is-pulsing {
+      animation: c2a-core-ripple 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes c2a-core-ripple {
+      0% {
+        opacity: 0.55;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.07);
+      }
+    }
+  }
+
+  .core-box {
+    fill: var(--surface);
+    stroke-width: 1.6;
+  }
+
+  .core-tick {
+    fill: var(--fg-dim);
+    opacity: 0.45;
+  }
+
+  .core-logo-pedestal {
+    fill: var(--bg);
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .core-kicker {
+    font: 600 9px / 1 var(--mono);
+    letter-spacing: 0.14em;
+    fill: var(--accent);
+  }
+
+  .core-name {
+    font: 700 20px / 1 var(--display);
+    fill: var(--fg);
+  }
+
+  .core-sub {
+    font: 400 10.5px / 1 var(--mono);
+    fill: var(--fg-muted);
+  }
+
+  .core-pill {
+    fill: var(--sig-ok);
+    fill-opacity: 0.12;
+    stroke: var(--sig-ok);
+    stroke-opacity: 0.34;
+    stroke-width: 1;
+    transition: fill 0.2s ease, stroke 0.2s ease;
+  }
+
+  .core-pill-dot {
+    fill: var(--sig-ok);
+    transition: fill 0.2s ease;
+  }
+
+  .core-stat {
+    font: 600 10.5px / 1 var(--mono);
+    fill: var(--sig-ok);
+    transition: fill 0.2s ease;
+  }
+
+  .core-status-group.is-warn .core-pill {
+    fill: var(--sig-warn);
+    stroke: var(--sig-warn);
+  }
+
+  .core-status-group.is-warn .core-pill-dot,
+  .core-status-group.is-warn .core-stat {
+    fill: var(--sig-warn);
+  }
+
+  .topo-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1.25rem;
+    padding: 0.62rem 1.1rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    font-size: 0.76rem;
+    color: var(--fg-muted);
+  }
+
+  .topo-log-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .topo-badge {
+    flex: none;
+    padding: 0.15rem 0.48rem;
+    border-radius: 5px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: var(--sig-ok-soft);
+    color: var(--sig-ok);
+  }
+
+  .topo-badge[data-tone="warn"] {
+    background: var(--sig-warn-soft);
+    color: var(--sig-warn);
+  }
+
+  .topo-log {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topo-metrics {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: none;
+    color: var(--fg-dim);
+  }
+
+  .topo-metrics strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .topo-sep {
+    opacity: 0.45;
+  }
+</style>

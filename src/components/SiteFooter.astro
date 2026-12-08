@@ -1,0 +1,85 @@
+---
+import logoDark from "@/assets/logo.png";
+import logoLight from "@/assets/logo-light.png";
+import { getLocalizedPath, type Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+import { getLatestVersion } from "@/lib/changelog";
+import { SITE_LINKS } from "@/lib/constants";
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+const t = translations[lang];
+const latestVersion = getLatestVersion();
+const year = new Date().getFullYear();
+---
+
+<footer class="site-foot">
+  <div class="shell foot-grid">
+    <div class="foot-lead">
+      <a class="brand" href={getLocalizedPath("/", lang)}>
+        <img class="brand-mark brand-mark--light" src={logoLight.src} width="22" height="22" alt="" />
+        <img class="brand-mark brand-mark--dark" src={logoDark.src} width="22" height="22" alt="" />
+        <span>Codex2API</span>
+      </a>
+      <p>{t.footer.tagline}</p>
+    </div>
+
+    <div class="foot-group">
+      <h3>{t.footer.product.title}</h3>
+      <ul class="foot-links">
+        <li><a href={getLocalizedPath("/#features", lang)}>{t.footer.product.features}</a></li>
+        <li><a href={getLocalizedPath("/deploy", lang)}>{t.footer.product.deploy}</a></li>
+        <li><a href={getLocalizedPath("/integrate", lang)}>{t.footer.product.integrate}</a></li>
+        <li>
+          <a href={SITE_LINKS.demo} target="_blank" rel="noopener noreferrer">
+            {t.footer.product.liveDemo} ↗
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="foot-group">
+      <h3>{t.footer.resources.title}</h3>
+      <ul class="foot-links">
+        <li><a href={getLocalizedPath("/docs", lang)}>{t.footer.resources.docs}</a></li>
+        <li><a href={getLocalizedPath("/docs/API", lang)}>{t.footer.resources.apiRef}</a></li>
+        <li><a href={getLocalizedPath("/docs/ARCHITECTURE", lang)}>{t.footer.resources.architecture}</a></li>
+        <li><a href={getLocalizedPath("/changelog", lang)}>{t.footer.resources.changelog}</a></li>
+      </ul>
+    </div>
+
+    <div class="foot-group">
+      <h3>{t.footer.community.title}</h3>
+      <ul class="foot-links">
+        <li>
+          <a href={SITE_LINKS.github} target="_blank" rel="noopener noreferrer">
+            {t.footer.community.github}
+          </a>
+        </li>
+        <li>
+          <a href={SITE_LINKS.issues} target="_blank" rel="noopener noreferrer">
+            {t.footer.community.issues}
+          </a>
+        </li>
+        <li>
+          <a href={SITE_LINKS.qqGroup} target="_blank" rel="noopener noreferrer">
+            {t.footer.community.qqGroup}
+          </a>
+        </li>
+        <li>
+          <a href={SITE_LINKS.telegram} target="_blank" rel="noopener noreferrer">
+            {t.footer.community.telegram}
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="foot-sign">
+      <span>{t.footer.copyright.replace("{year}", String(year))}</span>
+      <span class="foot-version">Codex2API v{latestVersion} · {t.footer.madeWith}</span>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,292 @@
+---
+import "@fontsource-variable/space-grotesk/wght.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+import "@/styles/system.css";
+
+import spaceGroteskWoff2 from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
+import jetbrainsMonoWoff2 from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url";
+
+import SiteHeader from "@/components/SiteHeader.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import { getAlternateUrls, type Language } from "@/i18n/routes";
+import { getLatestVersion } from "@/lib/changelog";
+import { SITE_LINKS } from "@/lib/constants";
+
+interface Props {
+  lang: Language;
+  title: string;
+  description: string;
+  currentPath: string;
+  canonicalPath?: string;
+}
+
+const { lang, title, description, currentPath, canonicalPath } = Astro.props;
+const htmlLang = lang === "zh" ? "zh-CN" : "en";
+const siteOrigin = "https://codex2api.site";
+const { zhUrl, enUrl } = getAlternateUrls(currentPath, siteOrigin);
+const canonical = canonicalPath ? `${siteOrigin}${canonicalPath}` : lang === "zh" ? zhUrl : enUrl;
+const latestVersion = getLatestVersion();
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "Codex2API",
+      url: `${siteOrigin}/`,
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Codex2API",
+      url: canonical,
+      description,
+      inLanguage: htmlLang,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS, Windows, Docker",
+      softwareVersion: latestVersion,
+      codeRepository: SITE_LINKS.github,
+      license: "https://opensource.org/licenses/MIT",
+    },
+  ],
+};
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f5f8" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let stored = null;
+        try {
+          stored = localStorage.getItem("c2a-color-scheme");
+        } catch {}
+        const metaScheme = document.querySelector('meta[name="color-scheme"]');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (stored === "dark" || stored === "light") {
+          if (metaScheme) metaScheme.content = stored;
+          root.dataset.theme = stored === "dark" ? "night" : "day";
+          if (metaTheme) metaTheme.content = stored === "dark" ? "#07090d" : "#f3f5f8";
+        } else {
+          const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          if (metaTheme) metaTheme.content = isDark ? "#07090d" : "#f3f5f8";
+        }
+      })();
+    </script>
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Codex2API" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+
+    <link rel="icon" type="image/png" href="/favicon-transparent.png?v=2" />
+    <link rel="apple-touch-icon" href="/favicon-light.png?v=2" />
+
+    <link rel="preload" href={spaceGroteskWoff2} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={jetbrainsMonoWoff2} as="font" type="font/woff2" crossorigin />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+
+  <body>
+    <div class="scroll-rail" aria-hidden="true"></div>
+    <SiteHeader lang={lang} currentPath={currentPath} />
+    <main>
+      <slot />
+    </main>
+    <SiteFooter lang={lang} />
+
+    <script>
+      import { bootChoreography } from "@/scripts/choreography";
+
+      // 1. Boot signature choreography engine (Highlight typewriter, Lock-on reticles, counters, spotlight, magnetic CTA)
+      bootChoreography();
+
+      // 2. Floating topbar auto-hide on scroll down, instant reveal on mouse top edge / touch scroll-up / focus
+      const bar = document.querySelector<HTMLElement>(".topbar-wrap");
+      if (bar) {
+        let hoverTop = false;
+        let lastY = scrollY;
+        let scrollUp = false;
+        const syncBar = () => {
+          bar.classList.toggle("is-scrolled", scrollY > 10);
+          const visible =
+            !(scrollY > innerHeight * 0.28) || hoverTop || scrollUp || bar.querySelector(":focus-visible") !== null;
+          bar.classList.toggle("is-hidden", !visible);
+        };
+        addEventListener(
+          "scroll",
+          () => {
+            const dy = scrollY - lastY;
+            if (Math.abs(dy) > 4) scrollUp = dy < 0;
+            lastY = scrollY;
+            syncBar();
+          },
+          { passive: true },
+        );
+        document.addEventListener("pointermove", (e) => {
+          if (e.pointerType !== "mouse") return;
+          const threshold = bar.classList.contains("is-hidden") ? 64 : bar.offsetHeight + 16;
+          const next = e.clientY < threshold;
+          if (next !== hoverTop) {
+            hoverTop = next;
+            syncBar();
+          }
+        });
+        document.documentElement.addEventListener("mouseleave", () => {
+          hoverTop = false;
+          syncBar();
+        });
+        bar.addEventListener("focusin", syncBar);
+        bar.addEventListener("focusout", () => setTimeout(syncBar));
+        addEventListener("resize", syncBar);
+        syncBar();
+      }
+
+      // 3. Two-state theme toggle (follows OS by default; persists override only when diverging)
+      const root = document.documentElement;
+      const metaScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const themeBtn = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+      const systemDarkQuery = matchMedia("(prefers-color-scheme: dark)");
+
+      const getSystemScheme = (): "dark" | "light" => (systemDarkQuery.matches ? "dark" : "light");
+      const getStoredScheme = (): "dark" | "light" | null => {
+        try {
+          const val = localStorage.getItem("c2a-color-scheme");
+          return val === "dark" || val === "light" ? val : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const applyScheme = (override: "dark" | "light" | null) => {
+        const resolved = override ?? getSystemScheme();
+        if (metaScheme) metaScheme.content = override ?? "light dark";
+        if (override) {
+          root.dataset.theme = override === "dark" ? "night" : "day";
+        } else {
+          delete root.dataset.theme;
+        }
+        if (metaTheme) metaTheme.content = resolved === "dark" ? "#07090d" : "#f3f5f8";
+        if (themeBtn) {
+          const label = resolved === "dark" ? themeBtn.dataset.labelDay : themeBtn.dataset.labelNight;
+          if (label) {
+            themeBtn.setAttribute("aria-label", label);
+            themeBtn.title = label;
+          }
+        }
+      };
+
+      applyScheme(getStoredScheme());
+
+      themeBtn?.addEventListener("click", () => {
+        const current = getStoredScheme() ?? getSystemScheme();
+        const target: "dark" | "light" = current === "dark" ? "light" : "dark";
+        const nextOverride = target === getSystemScheme() ? null : target;
+        try {
+          if (nextOverride) {
+            localStorage.setItem("c2a-color-scheme", nextOverride);
+          } else {
+            localStorage.removeItem("c2a-color-scheme");
+          }
+        } catch {}
+        applyScheme(nextOverride);
+      });
+
+      systemDarkQuery.addEventListener("change", () => {
+        if (!getStoredScheme()) applyScheme(null);
+      });
+
+      addEventListener("storage", (e) => {
+        if (e.key === "c2a-color-scheme") applyScheme(getStoredScheme());
+      });
+
+      // 4. Universal [data-copy] clipboard handler
+      document.addEventListener("click", (e) => {
+        const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-copy]");
+        if (!btn) return;
+        const text = btn.dataset.copy ?? "";
+        navigator.clipboard?.writeText(text).then(() => {
+          const prev = btn.dataset.labelCopy ?? btn.textContent ?? "Copy";
+          const copied = btn.dataset.labelCopied ?? "Copied";
+          btn.dataset.copied = "true";
+          btn.textContent = copied;
+          window.setTimeout(() => {
+            btn.dataset.copied = "false";
+            btn.textContent = prev;
+          }, 1800);
+        });
+      });
+
+      // 5. Universal [data-tabs] switcher
+      document.addEventListener("click", (e) => {
+        const tab = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-tab-trigger]");
+        if (!tab) return;
+        const rootTabs = tab.closest<HTMLElement>("[data-tabs]");
+        if (!rootTabs) return;
+        const targetId = tab.dataset.tabTrigger;
+        rootTabs.querySelectorAll<HTMLButtonElement>("[data-tab-trigger]").forEach((btn) => {
+          const active = btn === tab;
+          btn.setAttribute("aria-selected", String(active));
+          btn.classList.toggle("is-active", active);
+        });
+        rootTabs.querySelectorAll<HTMLElement>("[data-tab-panel]").forEach((panel) => {
+          panel.hidden = panel.dataset.tabPanel !== targetId;
+        });
+        const fileEl = rootTabs.querySelector<HTMLElement>("[data-tab-filename]");
+        if (fileEl && tab.dataset.tabFile) {
+          fileEl.textContent = tab.dataset.tabFile;
+        }
+        const copyBtn = rootTabs.querySelector<HTMLButtonElement>("[data-tab-copy]");
+        const activePanel = rootTabs.querySelector<HTMLElement>(`[data-tab-panel="${CSS.escape(targetId ?? "")}"]`);
+        if (copyBtn && activePanel) {
+          copyBtn.dataset.copy = activePanel.dataset.copyText ?? activePanel.textContent ?? "";
+        }
+      });
+
+      // 6. Native <dialog> triggers + Safari light-dismiss fallback for closedby="any"
+      document.addEventListener("click", (e) => {
+        const opener = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-open-dialog]");
+        if (!opener) return;
+        const id = opener.dataset.openDialog;
+        const dialog = id ? document.getElementById(id) : null;
+        if (dialog instanceof HTMLDialogElement && !dialog.open) {
+          dialog.showModal();
+        }
+      });
+
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (ev: PointerEvent, dialog: HTMLDialogElement) => {
+          const r = dialog.getBoundingClientRect();
+          return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener("pointerdown", (ev) => {
+            pressedOutside = outside(ev, dialog);
+          });
+          dialog.addEventListener("pointerup", (ev) => {
+            if (pressedOutside && outside(ev, dialog)) dialog.close();
+          });
+        }
+      }
+    </script>
+  </body>
+</html>

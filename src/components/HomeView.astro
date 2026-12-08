@@ -1,0 +1,661 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ChannelIcon from "@/components/ChannelIcon.astro";
+import GatewayTopology from "@/components/GatewayTopology.astro";
+import { ConsoleShowcase } from "@/components/console/ConsoleShowcase";
+import { getLocalizedPath, type Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+import { getChangelogIndex, getLatestVersion } from "@/lib/changelog";
+import { SITE_LINKS } from "@/lib/constants";
+
+interface Props {
+  lang: Language;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = translations[lang];
+const latestVersion = getLatestVersion();
+const releaseCount = getChangelogIndex().total;
+
+const title =
+  lang === "zh"
+    ? "Codex2API — 多渠道 AI 账号池与生产级 OpenAI / Anthropic 统一网关"
+    : "Codex2API — Production-Ready Multi-Channel OpenAI & Anthropic AI Gateway";
+const description = t.hero.subtitle;
+
+const CODE_SNIPPETS: Record<string, Array<{ text: string; changed?: boolean }>> = {
+  deploy: [
+    { text: "# One-click 6-step interactive deployment wizard" },
+    { text: "bash <(curl -sSL https://raw.githubusercontent.com/james-6-23/codex2api/main/deploy.sh)", changed: true },
+    { text: "" },
+    { text: "# Or launch the standard PostgreSQL 18 + Redis 7 stack" },
+    { text: "git clone https://github.com/james-6-23/codex2api.git && cd codex2api" },
+    { text: "cp .env.example .env && docker compose pull && docker compose up -d", changed: true },
+    { text: "# Admin Console -> http://localhost:8080/admin/" },
+  ],
+  codex: [
+    { text: 'model_provider = "codex2api"' },
+    { text: 'model = "gpt-5.4-codex"' },
+    { text: "" },
+    { text: "[model_providers.codex2api]" },
+    { text: 'name = "Codex2API Gateway"' },
+    { text: 'base_url = "https://your-gateway.example.com/v1"', changed: true },
+    { text: 'env_key = "CODEX2API_API_KEY"', changed: true },
+    { text: 'wire_api = "responses"', changed: true },
+  ],
+  claude: [
+    { text: "{" },
+    { text: '  "env": {' },
+    { text: '    "ANTHROPIC_BASE_URL": "https://your-gateway.example.com",', changed: true },
+    { text: '    "ANTHROPIC_AUTH_TOKEN": "sk-c2a-••••••••",', changed: true },
+    { text: '    "ANTHROPIC_MODEL": "claude-sonnet-4-6"', changed: true },
+    { text: "  }," },
+    { text: '  "permissions": { "allow": ["Bash(git:*)"] }' },
+    { text: "}" },
+  ],
+  sdk: [
+    { text: "from openai import OpenAI" },
+    { text: "" },
+    { text: "client = OpenAI(" },
+    { text: '    base_url="https://your-gateway.example.com/v1",', changed: true },
+    { text: '    api_key="sk-c2a-••••••••",', changed: true },
+    { text: '    default_headers={"X-Codex2API-Affinity-Key": "user-42"},', changed: true },
+    { text: ")" },
+    { text: 'resp = client.responses.create(model="gpt-5.4-codex", input="Hello!")' },
+  ],
+};
+
+const defaultTab = t.tech.tabs[1] ?? t.tech.tabs[0];
+const defaultCopyText = (CODE_SNIPPETS[defaultTab.id] ?? []).map((l) => l.text).join("\n");
+
+const TELEMETRY_KPI =
+  lang === "zh"
+    ? [
+        { count: 6, decimals: 0, suffix: "", label: "统一纳管上游渠道", sub: "Codex · Claude · Grok · Antigravity · Kiro · OpenCode" },
+        { count: 99.7, decimals: 1, suffix: "%", label: "健康感知调度可用率", sub: "429 秒级无感降级与自动恢复探活" },
+        { count: 1.8, decimals: 1, suffix: "ms", label: "Go 网关路由开销", sub: "indexed 分层调度引擎 · 原生 SSE & WS" },
+        { count: releaseCount, decimals: 0, suffix: "+", label: "持续迭代正式版本", sub: `最新 v${latestVersion} · MIT 开源协议` },
+      ]
+    : [
+        { count: 6, decimals: 0, suffix: "", label: "Unified Upstream Channels", sub: "Codex · Claude · Grok · Antigravity · Kiro · OpenCode" },
+        { count: 99.7, decimals: 1, suffix: "%", label: "Health-Scheduled Uptime", sub: "Instant 429 cooldown failover & recovery probes" },
+        { count: 1.8, decimals: 1, suffix: "ms", label: "Go Routing Overhead", sub: "indexed tiered engine · native SSE & WebSocket" },
+        { count: releaseCount, decimals: 0, suffix: "+", label: "Shipped Releases", sub: `Latest v${latestVersion} · MIT Open Source` },
+      ];
+---
+
+<BaseLayout lang={lang} title={title} description={description} currentPath={currentPath}>
+  <!-- 1. Hero + Live Interactive Multi-Channel Gateway Topology -->
+  <section class="hero-band">
+    <div class="shell">
+      <div class="hero-top">
+        <div class="hero-pills">
+          <a class="hero-badge" href={getLocalizedPath(`/changelog/${latestVersion}`, lang)}>
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="mono">v{latestVersion} {t.hero.versionBadge}</span>
+            <span class="badge-sep" aria-hidden="true">/</span>
+            <span>{t.hero.stackBadge}</span>
+          </a>
+
+          <a
+            class="hero-gh mono"
+            href={SITE_LINKS.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-gh-stars={SITE_LINKS.repo}
+          >
+            ★ {SITE_LINKS.repo} ↗
+          </a>
+        </div>
+
+        <h1 class="hero-title" data-type data-type-speed="20">{t.hero.slogan}</h1>
+        <p class="hero-sub">{t.hero.subtitle}</p>
+
+        <div class="actions">
+          <a class="btn btn--primary" href={getLocalizedPath("/deploy", lang)} data-magnetic>
+            {t.hero.deployBtn} →
+          </a>
+          <a class="btn btn--surface" href={getLocalizedPath("/docs", lang)} data-magnetic>
+            {t.hero.docsBtn}
+          </a>
+          <a class="btn btn--ghost" href={SITE_LINKS.demo} target="_blank" rel="noopener noreferrer">
+            {t.hero.demoBtn} ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Live Interactive SVG Packet Routing Topology -->
+      <div class="hero-topo">
+        <GatewayTopology lang={lang} latestVersion={latestVersion} />
+      </div>
+
+      <!-- Animated Telemetry KPI Strip -->
+      <div class="kpi-strip" data-reveal>
+        {TELEMETRY_KPI.map((item) => (
+          <div class="spot-card kpi-card">
+            <div
+              class="kpi-val mono"
+              data-count={item.count}
+              data-decimals={item.decimals}
+              data-suffix={item.suffix}
+            >
+              {item.count}{item.suffix}
+            </div>
+            <div class="kpi-label">{item.label}</div>
+            <div class="kpi-sub">{item.sub}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Six Upstream Channels -->
+  <section id="channels" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{t.channels.badge}</span>
+        <h2 data-type data-type-speed="22">{t.channels.title}</h2>
+        <p class="sec-aside">{t.channels.subtitle}</p>
+      </div>
+
+      <div class="spot-grid spot-grid--3" data-reveal>
+        {t.channels.items.map((ch, idx) => (
+          <article class="spot-card ch-card" style={`--ch-accent:${ch.accent}`}>
+            <div class="ch-bar" aria-hidden="true"></div>
+            <div class="ch-top">
+              <div class="ch-ident">
+                <span class="ch-icon-box">
+                  <ChannelIcon channel={ch.id} size={20} />
+                </span>
+                <div>
+                  <h3>{ch.name}</h3>
+                  <span class="mono ch-vendor">{ch.vendor}</span>
+                </div>
+              </div>
+              <span class="card-num">{String(idx + 1).padStart(2, "0")}</span>
+            </div>
+
+            <p class="ch-desc">{ch.description}</p>
+
+            <div class="ch-cred mono">{ch.credentials}</div>
+
+            <ul class="ch-protos">
+              {ch.protocols.map((proto) => (
+                <li class="mono">{proto}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Interactive Admin Console & Real Screenshots -->
+  <section id="demo" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>EMBEDDED REACT 19 CONSOLE</span>
+        <h2 data-type data-type-speed="22">{t.demo.title}</h2>
+        <p class="sec-aside">{t.demo.subtitle}</p>
+      </div>
+
+      <div data-lock="ADMIN CONSOLE · INTERACTIVE" data-reveal>
+        <ConsoleShowcase client:visible lang={lang} latestVersion={latestVersion} />
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Core Capabilities -->
+  <section id="features" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>CORE CAPABILITIES</span>
+        <h2 data-type data-type-speed="22">{t.features.title}</h2>
+        <p class="sec-aside">{t.features.subtitle}</p>
+      </div>
+
+      <div class="spot-grid spot-grid--3" data-reveal>
+        {t.features.items.map((feat, idx) => (
+          <article class="spot-card feat-card">
+            <div class="feat-top">
+              <span class="feat-index mono">{String(idx + 1).padStart(2, "0")}</span>
+              <span class="feat-signal" aria-hidden="true"></span>
+            </div>
+            <h3>{feat.title}</h3>
+            <p>{feat.description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. One Base URL + Architecture Pillars -->
+  <section id="principles" class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{t.tech.badge}</span>
+        <h2 data-type data-type-speed="22">{t.tech.title}</h2>
+        <p class="sec-aside">{t.tech.description}</p>
+      </div>
+
+      <div class="lock-host" data-lock="UNIFIED PROTOCOL · /v1/*" data-reveal>
+      <div class="code-shell" data-tabs>
+        <div class="code-shell__bar">
+          <div class="tab-strip" role="tablist">
+            {t.tech.tabs.map((tab) => {
+              const isDefault = tab.id === defaultTab.id;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  data-tab-trigger={tab.id}
+                  data-tab-file={tab.filename}
+                  aria-selected={isDefault ? "true" : "false"}
+                  class={`tab-btn${isDefault ? " is-active" : ""}`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <div class="code-shell__meta">
+            <span class="code-shell__file" data-tab-filename>{defaultTab.filename}</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-tab-copy
+              data-copy={defaultCopyText}
+              data-label-copy={t.common.copy}
+              data-label-copied={t.common.copied}
+            >
+              {t.common.copy}
+            </button>
+          </div>
+        </div>
+
+        {t.tech.tabs.map((tab) => {
+          const lines = CODE_SNIPPETS[tab.id] ?? [];
+          const rawText = lines.map((l) => l.text).join("\n");
+          const isDefault = tab.id === defaultTab.id;
+          return (
+            <div data-tab-panel={tab.id} data-copy-text={rawText} hidden={!isDefault}>
+              <pre class="code-shell__pre"><code>{lines.map((line, i) => (
+                <span class={`code-line${line.changed ? " code-line--changed" : ""}`}>
+                  <span class="code-line__no">{i + 1}</span>
+                  <span>{line.text || " "}</span>
+                </span>
+              ))}</code></pre>
+            </div>
+          );
+        })}
+
+        <div class="code-shell__foot">{t.tech.codeNote}</div>
+      </div>
+      </div>
+
+      <div class="spot-grid spot-grid--2 pillars-grid" data-reveal>
+        {t.tech.features.map((item, idx) => (
+          <article class="spot-card feat-card">
+            <div class="feat-top">
+              <span class="feat-index mono">ARCH.{String(idx + 1).padStart(2, "0")}</span>
+              <span class="feat-signal" aria-hidden="true"></span>
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. FAQ -->
+  <section id="faq" class="band" aria-labelledby="faq-heading">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>FAQ</span>
+        <h2 id="faq-heading">{t.faq.title}</h2>
+        <p class="sec-aside">{t.faq.subtitle}</p>
+      </div>
+
+      <div class="faq-list" data-reveal>
+        {t.faq.items.map((item, idx) => (
+          <details class="faq-item" open={idx === 0 ? true : undefined}>
+            <summary>
+              <span class="faq-item__q">
+                <span class="faq-item__num">{String(idx + 1).padStart(2, "0")}</span>
+                <span>{item.question}</span>
+              </span>
+              <span class="faq-item__icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-item__a">{item.answer}</div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Closing CTA -->
+  <section class="band">
+    <div class="shell">
+      <div class="spot-card cta-card" data-reveal>
+        <span class="sec-tag" style="margin-inline:auto">{t.hero.stackNote}</span>
+        <h2>
+          {t.cta.title}
+          <br />
+          {t.cta.titleLine2}
+        </h2>
+        <p class="cta-sub">{t.cta.subtitle}</p>
+        <div class="actions" style="justify-content:center">
+          <a class="btn btn--primary" href={getLocalizedPath("/deploy", lang)} data-magnetic>
+            {t.cta.deployBtn} →
+          </a>
+          <a class="btn btn--surface" href={SITE_LINKS.github} target="_blank" rel="noopener noreferrer" data-magnetic>
+            {t.cta.githubBtn} ↗
+          </a>
+          <a class="btn btn--ghost" href={SITE_LINKS.demo} target="_blank" rel="noopener noreferrer">
+            {t.cta.demoBtn} ↗
+          </a>
+        </div>
+        <p class="cta-meta mono">{t.cta.communityNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const el = document.querySelector<HTMLAnchorElement>("[data-gh-stars]");
+    const repo = el?.dataset.ghStars;
+    if (el && repo) {
+      fetch(`https://api.github.com/repos/${repo}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && typeof data.stargazers_count === "number") {
+            el.textContent = `★ ${data.stargazers_count.toLocaleString()} · ${repo} ↗`;
+          }
+        })
+        .catch(() => {});
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  .hero-band {
+    padding: clamp(2.5rem, 6vw, 4.75rem) 0 clamp(3.5rem, 6vw, 5.5rem);
+  }
+
+  .hero-top {
+    max-width: 52rem;
+  }
+
+  .hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+    padding: 0.3rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    font-size: 0.78rem;
+    color: var(--fg-muted);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .hero-badge:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .badge-sep {
+    opacity: 0.4;
+  }
+
+  .hero-gh {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    font-size: 0.74rem;
+    color: var(--fg-muted);
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .hero-gh:hover {
+    color: var(--fg);
+    border-color: var(--line-strong);
+  }
+
+  .hero-title {
+    margin-top: 1.35rem;
+    font-size: clamp(2.35rem, 5.1vw, 4.1rem);
+    line-height: 1.08;
+    font-weight: 700;
+  }
+
+  .hero-sub {
+    margin-top: 1.15rem;
+    font-size: clamp(1rem, 1.35vw, 1.14rem);
+    line-height: 1.68;
+    color: var(--fg-muted);
+    max-width: 44rem;
+  }
+
+  .hero-topo {
+    margin-top: clamp(2.25rem, 4vw, 3.25rem);
+  }
+
+  .kpi-strip {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (width <= 60rem) {
+    .kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 32rem) {
+    .kpi-strip {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .kpi-card {
+    padding: 1.1rem 1.25rem;
+  }
+
+  .kpi-val {
+    font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+    font-weight: 600;
+    color: var(--fg);
+    line-height: 1.1;
+  }
+
+  .kpi-label {
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .kpi-sub {
+    margin-top: 0.25rem;
+    font-size: 0.76rem;
+    color: var(--fg-dim);
+    line-height: 1.45;
+  }
+
+  /* Channel Cards */
+  .ch-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .ch-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--ch-accent, var(--accent));
+    opacity: 0.7;
+  }
+
+  .ch-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .ch-ident {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .ch-icon-box {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 9px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+  }
+
+  .ch-ident h3 {
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .ch-vendor {
+    font-size: 0.7rem;
+    color: var(--fg-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .ch-desc {
+    font-size: 0.88rem;
+    line-height: 1.62;
+    color: var(--fg-muted);
+  }
+
+  .ch-cred {
+    margin-top: auto;
+    padding-top: 0.7rem;
+    border-top: 1px dashed var(--line-strong);
+    font-size: 0.72rem;
+    color: var(--fg-dim);
+    line-height: 1.5;
+  }
+
+  .ch-protos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .ch-protos li {
+    font-size: 0.7rem;
+    color: var(--fg-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 0.16rem 0.48rem;
+    border-radius: 6px;
+  }
+
+  /* Feature Cards */
+  .feat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .feat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .feat-index {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  .feat-signal {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--line-strong);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .feat-card:hover .feat-signal {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .feat-card h3 {
+    font-size: 1.06rem;
+    line-height: 1.3;
+  }
+
+  .feat-card p {
+    font-size: 0.89rem;
+    line-height: 1.65;
+    color: var(--fg-muted);
+  }
+
+  .pillars-grid {
+    margin-top: 1.25rem;
+  }
+
+  /* Closing CTA Card */
+  .cta-card {
+    padding: clamp(2.75rem, 6vw, 4.75rem) clamp(1.5rem, 4vw, 3rem);
+    text-align: center;
+    background:
+      radial-gradient(ellipse 65% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%),
+      var(--surface);
+  }
+
+  .cta-card h2 {
+    margin-top: 1.15rem;
+    font-size: clamp(1.85rem, 3.6vw, 2.9rem);
+    line-height: 1.14;
+  }
+
+  .cta-sub {
+    margin: 1rem auto 0;
+    max-width: 38rem;
+    color: var(--fg-muted);
+    font-size: 0.98rem;
+  }
+
+  .cta-meta {
+    margin-top: 1.85rem;
+    font-size: 0.76rem;
+    color: var(--fg-dim);
+  }
+</style>

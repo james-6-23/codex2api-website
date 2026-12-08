@@ -1,0 +1,42 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  lang="zh"
+  title="404 — Codex2API"
+  description="页面不存在 / Page not found"
+  currentPath="/404"
+>
+  <section class="band">
+    <div class="shell">
+      <div class="spot-card nf-box">
+        <span class="sec-tag" style="margin-inline:auto">HTTP 404</span>
+        <h1>页面未找到</h1>
+        <p>你访问的页面可能已移动或不存在。你可以返回首页，或直接前往中文 / 英文文档中心。</p>
+        <div class="actions" style="justify-content:center">
+          <a class="btn btn--primary" href="/zh/">返回首页</a>
+          <a class="btn btn--surface" href="/zh/docs/">文档中心</a>
+          <a class="btn btn--ghost" href="/en/">English Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf-box {
+    padding: clamp(3.5rem, 8vw, 6rem) 1.5rem;
+    text-align: center;
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .nf-box h1 {
+    margin-top: 1.15rem;
+    font-size: clamp(2rem, 4vw, 3rem);
+  }
+  .nf-box p {
+    margin-top: 0.85rem;
+    color: var(--fg-muted);
+  }
+</style>

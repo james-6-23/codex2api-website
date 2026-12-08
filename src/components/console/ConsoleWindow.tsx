@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   Check,
@@ -17,11 +16,9 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useLanguage } from "@/i18n/useLanguage";
-import { BrandLogo } from "@/components/site/BrandLogo";
-import { ChannelLogo } from "@/components/site/ChannelLogo";
-import { MacOsWindowBar } from "@/components/site/MacOsWindowBar";
+import type { Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+import { ChannelIconReact } from "./ChannelIconReact";
 import {
   CHANNEL_META,
   DEMO_ACCOUNTS,
@@ -38,9 +35,10 @@ import {
 } from "./demoData";
 
 interface ConsoleWindowProps {
-  request?: { scene: ConsoleScene; nonce: number };
-  onSceneChange?: (scene: ConsoleScene) => void;
-  className?: string;
+  lang: Language;
+  latestVersion: string;
+  scene: ConsoleScene;
+  onSceneChange: (scene: ConsoleScene) => void;
 }
 
 function buildChartPath(points: number[], width: number, height: number): { line: string; area: string } {
@@ -55,11 +53,9 @@ function buildChartPath(points: number[], width: number, height: number): { line
   return { line, area };
 }
 
-export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWindowProps) {
-  const { language, t } = useLanguage();
-  const c = t.demo.console;
+export function ConsoleWindow({ lang, latestVersion, scene, onSceneChange }: ConsoleWindowProps) {
+  const c = translations[lang].demo.console;
 
-  const [scene, setScene] = useState<ConsoleScene>("dashboard");
   const [collapsed, setCollapsed] = useState(false);
   const [range, setRange] = useState<TimeRangeKey>("24h");
   const [channelFilter, setChannelFilter] = useState<ChannelKey>("all");
@@ -82,18 +78,9 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    const timer = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(timer);
   }, [toast]);
-
-  useEffect(() => {
-    if (!request) return;
-    setScene(request.scene);
-  }, [request]);
-
-  useEffect(() => {
-    onSceneChange?.(scene);
-  }, [scene, onSceneChange]);
 
   const navItems: Array<{ id: ConsoleScene; label: string; icon: typeof LayoutDashboard }> = [
     { id: "dashboard", label: c.nav.dashboard, icon: LayoutDashboard },
@@ -129,14 +116,14 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
     window.setTimeout(() => {
       setProbingId(null);
       showToast(c.accounts.testedToast.replace("{ms}", String(ms)).replace("{score}", String(score)));
-    }, 320);
+    }, 280);
   };
 
   const handleCreateKey = () => {
     const suffix = Math.random().toString(16).slice(2, 6);
     const nextKey: DemoApiKey = {
       id: `key-${Date.now()}`,
-      name: language === "zh" ? `演示密钥 #${apiKeys.length + 1}` : `Demo Scoped Key #${apiKeys.length + 1}`,
+      name: lang === "zh" ? `演示密钥 #${apiKeys.length + 1}` : `Demo Scoped Key #${apiKeys.length + 1}`,
       maskedKey: `sk-c2a-live-••••••${suffix}`,
       channels: ["Codex", "Claude"],
       usedUsd: 0,
@@ -154,709 +141,754 @@ export function ConsoleWindow({ request, onSceneChange, className }: ConsoleWind
   };
 
   return (
-    <div
-      className={cn(
-        "codex-console-demo flex overflow-hidden bg-[var(--console-bg)] text-[var(--console-fg)] select-none",
-        className,
-      )}
-    >
+    <div className="c2a-console" style={{ minHeight: 510, maxHeight: 560 }}>
       {/* Left Sidebar */}
-      <aside
-        className={cn(
-          "flex shrink-0 flex-col border-r border-[var(--console-border)] bg-[var(--console-sidebar)] transition-[width] duration-200",
-          collapsed ? "w-14" : "w-14 md:w-[196px]",
-        )}
-      >
-        <MacOsWindowBar
-          size="sm"
-          className={cn("h-8 shrink-0 px-3", collapsed ? "justify-center" : "justify-center md:justify-start")}
-        />
+      <aside className={`c2a-console__aside${collapsed ? " is-collapsed" : ""}`}>
+        <div className="c2a-console__dots" style={{ justifyContent: collapsed ? "center" : "flex-start" }}>
+          <span className="c2a-console__dot" />
+          <span className="c2a-console__dot" />
+          <span className="c2a-console__dot" />
+        </div>
 
-        <div
-          className={cn(
-            "flex h-10 shrink-0 items-center gap-2 px-3",
-            collapsed ? "justify-center" : "justify-center md:justify-start",
-          )}
-        >
-          <BrandLogo className={cn("h-6 w-6 shrink-0 rounded-md", collapsed && "hidden")} />
-          <div className={cn("min-w-0 flex-1", collapsed ? "hidden" : "hidden md:block")}>
-            <div className="truncate text-[14px] font-bold leading-tight text-[var(--console-fg)]">Codex2API</div>
-            <div className="font-mono text-[10px] text-[var(--console-fg3)]">v3.2.6 Studio</div>
+        <div className="c2a-console__brand" style={{ justifyContent: collapsed ? "center" : "space-between" }}>
+          <div className="c2a-hide-sm c2a-hide-collapsed" style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13.5, color: "var(--console-fg)" }}>Codex2API</div>
+            <div className="mono" style={{ fontSize: 10, color: "var(--console-fg3)" }}>
+              v{latestVersion} · Admin
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-label="Toggle sidebar"
-            className={cn(
-              "h-6 w-6 items-center justify-center rounded-md text-[var(--console-fg3)] transition-colors hover:bg-[var(--console-subtle)] hover:text-[var(--console-fg)]",
-              collapsed ? "flex" : "hidden md:flex",
-            )}
+            className="c2a-btn c2a-hide-sm"
+            style={{ padding: 4, border: 0, background: "transparent" }}
           >
-            {collapsed ? <ChevronsRight className="h-3.5 w-3.5" /> : <ChevronsLeft className="h-3.5 w-3.5" />}
+            {collapsed ? <ChevronsRight size={14} /> : <ChevronsLeft size={14} />}
           </button>
         </div>
 
-        <nav className="mt-3 flex flex-1 flex-col gap-1 px-2">
+        <nav className="c2a-console__nav">
           {navItems.map((item) => {
             const active = scene === item.id;
+            const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setScene(item.id)}
-                className={cn(
-                  "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors",
-                  collapsed ? "justify-center" : "justify-center md:justify-start",
-                  active
-                    ? "bg-[var(--console-selected)] font-semibold text-[var(--console-selected-text)]"
-                    : "text-[var(--console-fg2)] hover:bg-[var(--console-subtle)] hover:text-[var(--console-fg)]",
-                )}
+                onClick={() => onSceneChange(item.id)}
+                className={`c2a-console__nav-btn${active ? " is-active" : ""}`}
+                style={{ justifyContent: collapsed ? "center" : undefined }}
+                title={item.label}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
-                <span className={cn("truncate", collapsed ? "hidden" : "hidden md:inline")}>{item.label}</span>
+                <Icon size={15} style={{ flexShrink: 0 }} />
+                <span className="c2a-hide-sm c2a-hide-collapsed" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {item.label}
+                </span>
               </button>
             );
           })}
         </nav>
 
-        {/* Bottom Gateway Status */}
-        <div className="border-t border-[var(--console-border)] p-2.5">
+        <div style={{ borderTop: "1px solid var(--console-border)", padding: 10 }}>
           <div
-            className={cn(
-              "flex items-center gap-2 rounded-lg bg-[var(--console-surface)] px-2.5 py-2 text-[11px] ring-1 ring-[var(--console-border)]",
-              collapsed ? "justify-center px-0" : "justify-center md:justify-between",
-            )}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: collapsed ? "center" : "space-between",
+              gap: 6,
+              padding: "6px 8px",
+              borderRadius: 5,
+              background: "var(--console-surface)",
+              border: "1px solid var(--console-border)",
+              fontSize: 11,
+            }}
           >
-            <span className="flex items-center gap-1.5 font-medium text-[var(--console-healthy-text)]">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]" />
-              <span className={cn(collapsed ? "hidden" : "hidden md:inline")}>{c.online}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--console-healthy-text)", fontWeight: 500 }}>
+              <span style={{ width: 7, height: 7, borderRadius: 99, background: "var(--console-healthy-text)" }} />
+              <span className="c2a-hide-sm c2a-hide-collapsed">{c.online}</span>
             </span>
-            <span className={cn("font-mono text-[10px] text-[var(--console-fg3)]", collapsed ? "hidden" : "hidden md:inline")}>
+            <span className="mono c2a-hide-sm c2a-hide-collapsed" style={{ fontSize: 10, color: "var(--console-fg3)" }}>
               {schedulerEngine}
             </span>
           </div>
         </div>
       </aside>
 
-      {/* Main Workspace Area */}
-      <div className="relative min-w-0 flex-1 overflow-y-auto p-4 sm:p-5">
-        <AnimatePresence mode="wait">
-          {scene === "dashboard" && (
-            <motion.div
-              key="dashboard"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
-              {/* Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--console-fg)]">{c.dashboard.title}</h3>
-                  <p className="text-xs text-[var(--console-fg3)]">{c.dashboard.subtitle}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] p-0.5 text-[11px]">
-                    {(["1h", "6h", "24h", "7d", "30d"] as TimeRangeKey[]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setRange(key)}
-                        className={cn(
-                          "rounded-md px-2 py-1 font-mono transition-colors",
-                          range === key
-                            ? "bg-[var(--console-accent)] font-semibold text-white"
-                            : "text-[var(--console-fg3)] hover:text-[var(--console-fg)]",
-                        )}
-                      >
-                        {key}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => showToast(c.dashboard.refreshedToast)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--console-border)] bg-[var(--console-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--console-fg2)] transition-colors hover:bg-[var(--console-subtle)]"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{c.dashboard.refresh}</span>
-                  </button>
-                </div>
+      {/* Main Workspace */}
+      <div className="c2a-console__main">
+        {scene === "dashboard" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: "var(--console-fg)" }}>{c.dashboard.title}</div>
+                <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.dashboard.subtitle}</div>
               </div>
-
-              {/* 4 KPI Cards */}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[
-                  { label: c.dashboard.totalAccounts, value: "138", sub: "6 Channels", tone: "var(--console-accent)" },
-                  { label: c.dashboard.healthyPool, value: "124", sub: "89.9% Healthy", tone: "#10b981" },
-                  { label: c.dashboard.todayRequests, value: telemetry.requests, sub: telemetry.successRate, tone: "var(--console-cyan)" },
-                  { label: c.dashboard.avgTtft, value: telemetry.ttft, sub: `${telemetry.tokens} tok`, tone: "var(--console-violet)" },
-                ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-3.5 shadow-sm"
-                  >
-                    <div className="text-[11px] font-medium text-[var(--console-fg3)]">{kpi.label}</div>
-                    <div className="mt-1.5 font-mono text-xl font-bold text-[var(--console-fg)]">{kpi.value}</div>
-                    <div className="mt-1 text-[11px] font-medium" style={{ color: kpi.tone }}>
-                      {kpi.sub}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Chart + Model Share */}
-              <div className="grid gap-3 lg:grid-cols-5">
-                <div className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4 lg:col-span-3">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--console-fg)]">{c.dashboard.reqTrend}</span>
-                    <span className="rounded-full bg-[var(--console-healthy-bg)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--console-healthy-text)]">
-                      OK {telemetry.successRate}
-                    </span>
-                  </div>
-                  <svg viewBox="0 0 360 118" className="h-[130px] w-full overflow-visible">
-                    <defs>
-                      <linearGradient id="c2aArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.32" />
-                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.01" />
-                      </linearGradient>
-                    </defs>
-                    {[25, 55, 85].map((y) => (
-                      <line
-                        key={y}
-                        x1="0"
-                        y1={y}
-                        x2="360"
-                        y2={y}
-                        stroke="var(--console-border)"
-                        strokeDasharray="3 4"
-                      />
-                    ))}
-                    <path d={chart.area} fill="url(#c2aArea)" />
-                    <path d={chart.line} fill="none" stroke="var(--console-accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-[var(--console-fg3)]">
-                    <span>T-11</span>
-                    <span>T-6</span>
-                    <span>Now ({range})</span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4 lg:col-span-2">
-                  <div className="mb-3 text-xs font-semibold text-[var(--console-fg)]">{c.dashboard.modelShare}</div>
-                  <div className="space-y-3">
-                    {TOP_MODELS.map((model) => (
-                      <div key={model.name}>
-                        <div className="mb-1 flex items-center justify-between text-[11px]">
-                          <span className="truncate font-mono text-[var(--console-fg2)]">{model.name}</span>
-                          <span className="font-mono font-semibold text-[var(--console-fg)]">{model.pct}%</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--console-subtle)]">
-                          <div className="h-full rounded-full" style={{ width: `${model.pct}%`, backgroundColor: model.color }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Channel Pill Strip */}
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {(Object.keys(CHANNEL_META) as Array<Exclude<ChannelKey, "all">>).map((ch, idx) => {
-                  const counts = [48, 26, 14, 19, 17, 14];
-                  const meta = CHANNEL_META[ch];
-                  return (
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    border: "1px solid var(--console-border)",
+                    borderRadius: 5,
+                    background: "var(--console-surface)",
+                    padding: 2,
+                  }}
+                >
+                  {(["1h", "6h", "24h", "7d", "30d"] as TimeRangeKey[]).map((key) => (
                     <button
-                      key={ch}
+                      key={key}
                       type="button"
-                      onClick={() => {
-                        setChannelFilter(ch);
-                        setScene("accounts");
+                      onClick={() => setRange(key)}
+                      className="mono"
+                      style={{
+                        border: 0,
+                        borderRadius: 4,
+                        padding: "3px 7px",
+                        fontSize: 10.5,
+                        cursor: "pointer",
+                        background: range === key ? "var(--console-fg)" : "transparent",
+                        color: range === key ? "var(--console-bg)" : "var(--console-fg3)",
                       }}
-                      className="flex flex-col items-start rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-2.5 text-left transition-colors hover:border-[var(--console-accent)]"
                     >
-                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--console-fg2)]">
-                        <ChannelLogo channel={ch} size={14} className="text-[var(--console-fg)]" />
-                        <span>{meta.label}</span>
-                      </span>
-                      <span className="mt-1 font-mono text-sm font-bold text-[var(--console-fg)]">{counts[idx]}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-
-          {scene === "accounts" && (
-            <motion.div
-              key="accounts"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-3.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--console-fg)]">{c.accounts.title}</h3>
-                  <p className="text-xs text-[var(--console-fg3)]">{c.accounts.subtitle}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="hidden text-[11px] text-[var(--console-fg3)] sm:inline">{c.accounts.schedulerMode}:</span>
-                  {(["round_robin", "remaining_quota", "fill_first"] as SchedulerMode[]).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        setSchedulerMode(mode);
-                        showToast(c.accounts.modeChangedToast.replace("{mode}", mode));
-                      }}
-                      className={cn(
-                        "rounded-md border px-2 py-1 font-mono text-[10px] transition-colors",
-                        schedulerMode === mode
-                          ? "border-transparent bg-[var(--console-accent)] font-semibold text-white"
-                          : "border-[var(--console-border)] bg-[var(--console-surface)] text-[var(--console-fg2)] hover:bg-[var(--console-subtle)]",
-                      )}
-                    >
-                      {mode}
+                      {key}
                     </button>
                   ))}
                 </div>
+                <button type="button" onClick={() => showToast(c.dashboard.refreshedToast)} className="c2a-btn">
+                  <RefreshCw size={12} />
+                  <span>{c.dashboard.refresh}</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(135px, 1fr))", gap: 10 }}>
+              {[
+                { label: c.dashboard.totalAccounts, value: "138", sub: "6 Channels", tone: "var(--console-accent)" },
+                { label: c.dashboard.healthyPool, value: "124", sub: "89.9% Healthy", tone: "var(--console-healthy-text)" },
+                { label: c.dashboard.todayRequests, value: telemetry.requests, sub: telemetry.successRate, tone: "var(--console-cyan)" },
+                { label: c.dashboard.avgTtft, value: telemetry.ttft, sub: `${telemetry.tokens} tok`, tone: "var(--console-violet)" },
+              ].map((kpi) => (
+                <div key={kpi.label} className="c2a-panel">
+                  <div style={{ fontSize: 11, color: "var(--console-fg3)" }}>{kpi.label}</div>
+                  <div className="mono" style={{ marginTop: 6, fontSize: 19, fontWeight: 600, color: "var(--console-fg)" }}>
+                    {kpi.value}
+                  </div>
+                  <div className="mono" style={{ marginTop: 3, fontSize: 10.5, color: kpi.tone }}>
+                    {kpi.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+              <div className="c2a-panel">
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>{c.dashboard.reqTrend}</span>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: 10,
+                      padding: "2px 7px",
+                      borderRadius: 99,
+                      background: "var(--console-healthy-bg)",
+                      color: "var(--console-healthy-text)",
+                    }}
+                  >
+                    OK {telemetry.successRate}
+                  </span>
+                </div>
+                <svg viewBox="0 0 360 118" style={{ width: "100%", height: 122, display: "block", overflow: "visible" }}>
+                  <defs>
+                    <linearGradient id="c2aEditorialArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--console-accent)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="var(--console-accent)" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  {[25, 55, 85].map((y) => (
+                    <line key={y} x1="0" y1={y} x2="360" y2={y} stroke="var(--console-border)" strokeDasharray="3 4" />
+                  ))}
+                  <path d={chart.area} fill="url(#c2aEditorialArea)" />
+                  <path d={chart.line} fill="none" stroke="var(--console-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <div className="mono" style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, color: "var(--console-fg3)" }}>
+                  <span>T-11</span>
+                  <span>T-6</span>
+                  <span>Now ({range})</span>
+                </div>
               </div>
 
-              {/* Channel Tabs */}
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setChannelFilter("all")}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-[11px] font-medium transition-colors",
-                    channelFilter === "all"
-                      ? "bg-[var(--console-fg)] text-[var(--console-bg)]"
-                      : "bg-[var(--console-surface)] text-[var(--console-fg2)] ring-1 ring-[var(--console-border)] hover:bg-[var(--console-subtle)]",
-                  )}
-                >
-                  {c.accounts.allChannels} ({DEMO_ACCOUNTS.length})
-                </button>
-                {(Object.keys(CHANNEL_META) as Array<Exclude<ChannelKey, "all">>).map((ch) => (
+              <div className="c2a-panel">
+                <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>{c.dashboard.modelShare}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {TOP_MODELS.map((model) => (
+                    <div key={model.name}>
+                      <div className="mono" style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
+                        <span style={{ color: "var(--console-fg2)" }}>{model.name}</span>
+                        <span style={{ fontWeight: 600 }}>{model.pct}%</span>
+                      </div>
+                      <div style={{ height: 5, borderRadius: 99, background: "var(--console-subtle)", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${model.pct}%`, background: model.color, opacity: 0.85 }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))", gap: 8 }}>
+              {(Object.keys(CHANNEL_META) as Array<Exclude<ChannelKey, "all">>).map((ch, idx) => {
+                const counts = [48, 26, 14, 19, 17, 14];
+                const meta = CHANNEL_META[ch];
+                return (
                   <button
                     key={ch}
                     type="button"
-                    onClick={() => setChannelFilter(ch)}
-                    className={cn(
-                      "rounded-full px-3 py-1 text-[11px] font-medium transition-colors",
-                      channelFilter === ch
-                        ? "text-white"
-                        : "bg-[var(--console-surface)] text-[var(--console-fg2)] ring-1 ring-[var(--console-border)] hover:bg-[var(--console-subtle)]",
-                    )}
-                    style={channelFilter === ch ? { backgroundColor: CHANNEL_META[ch].color } : undefined}
+                    onClick={() => {
+                      setChannelFilter(ch);
+                      onSceneChange("accounts");
+                    }}
+                    className="c2a-panel"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "flex-start",
+                      padding: "9px 10px",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
                   >
-                    {CHANNEL_META[ch].label}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--console-fg2)", fontWeight: 500 }}>
+                      <ChannelIconReact channel={ch} size={13} />
+                      {meta.label}
+                    </span>
+                    <span className="mono" style={{ marginTop: 4, fontSize: 14, fontWeight: 600, color: "var(--console-fg)" }}>
+                      {counts[idx]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {scene === "accounts" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{c.accounts.title}</div>
+                <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.accounts.subtitle}</div>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+                {(["round_robin", "remaining_quota", "fill_first"] as SchedulerMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setSchedulerMode(mode);
+                      showToast(c.accounts.modeChangedToast.replace("{mode}", mode));
+                    }}
+                    className={`c2a-btn mono${schedulerMode === mode ? " c2a-btn--primary" : ""}`}
+                    style={{ fontSize: 10.5 }}
+                  >
+                    {mode}
                   </button>
                 ))}
               </div>
+            </div>
 
-              {/* Account Table */}
-              <div className="overflow-hidden rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)]">
-                <div className="grid grid-cols-[1.6fr_0.8fr_0.9fr_1.3fr_0.65fr] border-b border-[var(--console-border)] bg-[var(--console-sidebar)] px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--console-fg3)]">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+              <button
+                type="button"
+                onClick={() => setChannelFilter("all")}
+                className={`c2a-btn${channelFilter === "all" ? " c2a-btn--primary" : ""}`}
+                style={{ borderRadius: 99, fontSize: 11 }}
+              >
+                {c.accounts.allChannels} ({DEMO_ACCOUNTS.length})
+              </button>
+              {(Object.keys(CHANNEL_META) as Array<Exclude<ChannelKey, "all">>).map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => setChannelFilter(ch)}
+                  className={`c2a-btn${channelFilter === ch ? " c2a-btn--primary" : ""}`}
+                  style={{ borderRadius: 99, fontSize: 11 }}
+                >
+                  {CHANNEL_META[ch].label}
+                </button>
+              ))}
+            </div>
+
+            <div className="c2a-panel" style={{ padding: 0, overflowX: "auto" }}>
+              <div style={{ minWidth: 540 }}>
+                <div
+                  className="mono"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1.6fr 0.8fr 0.9fr 1.3fr 0.65fr",
+                    gap: 8,
+                    padding: "8px 12px",
+                    borderBottom: "1px solid var(--console-border)",
+                    background: "var(--console-sidebar)",
+                    fontSize: 10,
+                    color: "var(--console-fg3)",
+                    textTransform: "uppercase",
+                  }}
+                >
                   <span>{c.accounts.colAccount}</span>
                   <span>{c.accounts.colTier}</span>
                   <span>{c.accounts.colScore}</span>
                   <span>{c.accounts.colWindow}</span>
-                  <span className="text-right">{c.accounts.colAction}</span>
+                  <span style={{ textAlign: "right" }}>{c.accounts.colAction}</span>
                 </div>
-                <div className="divide-y divide-[var(--console-border)]">
-                  {filteredAccounts.map((acc) => {
-                    const ch = CHANNEL_META[acc.channel];
-                    const tStyle = tierStyle(acc.tier);
-                    return (
-                      <div
-                        key={acc.id}
-                        className="grid grid-cols-[1.6fr_0.8fr_0.9fr_1.3fr_0.65fr] items-center gap-2 px-3 py-2.5 text-xs hover:bg-[var(--console-subtle)]/40"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-mono text-[11px] font-medium text-[var(--console-fg)]">{acc.email}</div>
-                          <div className="mt-0.5 flex items-center gap-1.5">
-                            <span
-                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                              style={{ backgroundColor: ch.bg, color: ch.color }}
-                            >
-                              <ChannelLogo channel={acc.channel} size={11} />
-                              {ch.label}
-                            </span>
-                            <span className="text-[10px] text-[var(--console-fg3)]">{acc.plan}</span>
-                          </div>
-                        </div>
 
-                        <div>
-                          <span
-                            className="inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
-                            style={{ backgroundColor: tStyle.bg, color: tStyle.text }}
-                          >
-                            {tStyle.label}
-                          </span>
-                        </div>
-
-                        <div className="font-mono text-[11px]">
-                          <div className="font-semibold text-[var(--console-fg)]">{acc.score} pts</div>
-                          <div className="text-[10px] text-[var(--console-fg3)]">conc {acc.concurrency}</div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between font-mono text-[10px]">
-                            <span className="text-[var(--console-fg3)]">5h {acc.window5hUsd}</span>
-                            <span className="text-[var(--console-fg2)]">{acc.window5hPct}%</span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--console-subtle)]">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${acc.window5hPct}%`,
-                                backgroundColor: acc.window5hPct > 85 ? "#ef4444" : acc.window5hPct > 60 ? "#f59e0b" : "#10b981",
-                              }}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between font-mono text-[10px] text-[var(--console-fg3)]">
-                            <span>7d {acc.window7dUsd}</span>
-                            <span>{acc.window7dPct}%</span>
-                          </div>
-                        </div>
-
-                        <div className="text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleProbe(acc.id, acc.latencyMs, acc.score)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[var(--console-border)] bg-[var(--console-bg)] px-2 py-1 text-[11px] font-medium text-[var(--console-fg2)] transition-colors hover:border-[var(--console-accent)] hover:text-[var(--console-accent)]"
-                          >
-                            <Zap className={cn("h-3 w-3", probingId === acc.id && "animate-pulse text-amber-500")} />
-                            {c.accounts.testBtn}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {scene === "scheduler" && (
-            <motion.div
-              key="scheduler"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--console-fg)]">{c.scheduler.title}</h3>
-                  <p className="text-xs text-[var(--console-fg3)]">{c.scheduler.subtitle}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--console-fg3)]">{c.scheduler.engineLabel}:</span>
-                  {(["legacy", "shadow", "indexed"] as SchedulerEngine[]).map((eng) => (
-                    <button
-                      key={eng}
-                      type="button"
-                      onClick={() => {
-                        setSchedulerEngine(eng);
-                        showToast(c.scheduler.engineChangedToast.replace("{engine}", eng));
-                      }}
-                      className={cn(
-                        "rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors",
-                        schedulerEngine === eng
-                          ? "border-transparent bg-[var(--console-accent)] font-semibold text-white"
-                          : "border-[var(--console-border)] bg-[var(--console-surface)] text-[var(--console-fg2)] hover:bg-[var(--console-subtle)]",
-                      )}
-                    >
-                      {eng}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Health Tier Matrix */}
-              <div className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4">
-                <div className="mb-3 text-xs font-semibold text-[var(--console-fg)]">{c.scheduler.tierMatrix}</div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {[
-                    {
-                      tier: "healthy" as HealthTier,
-                      count: 124,
-                      cap: "MaxConcurrency (100%)",
-                      descZh: "优先参与调度，支持按评分加权轮询与会话亲和",
-                      descEn: "Preferred tier with score-weighted routing & sticky affinity",
-                    },
-                    {
-                      tier: "warm" as HealthTier,
-                      count: 9,
-                      cap: "max(1, base / 2)",
-                      descZh: "轻度压力下自动收缩一半并发，平滑消化波动",
-                      descEn: "Automatically halves concurrency cap under soft upstream pressure",
-                    },
-                    {
-                      tier: "risky" as HealthTier,
-                      count: 4,
-                      cap: "Fixed 1",
-                      descZh: "仅放行单并发探测请求，连续成功后自动恢复",
-                      descEn: "Single-slot probe traffic only until consecutive health recovery",
-                    },
-                    {
-                      tier: "banned" as HealthTier,
-                      count: 1,
-                      cap: "0 (Paused)",
-                      descZh: "暂停业务路由，后台低频周期探测自动摘除异常",
-                      descEn: "Excluded from live traffic; low-frequency background recovery probes",
-                    },
-                  ].map((item) => {
-                    const st = tierStyle(item.tier);
-                    return (
-                      <div key={item.tier} className="rounded-lg border border-[var(--console-border)] bg-[var(--console-bg)] p-3">
-                        <div className="flex items-center justify-between">
-                          <span
-                            className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
-                            style={{ backgroundColor: st.bg, color: st.text }}
-                          >
-                            {item.tier}
-                          </span>
-                          <span className="font-mono text-xs font-bold text-[var(--console-fg)]">{item.count} accs</span>
-                        </div>
-                        <div className="mt-2 font-mono text-[11px] text-[var(--console-accent)]">{item.cap}</div>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--console-fg3)]">
-                          {language === "zh" ? item.descZh : item.descEn}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Runtime Telemetry */}
-              <div className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4">
-                <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--console-fg)]">
-                  <Cpu className="h-3.5 w-3.5 text-[var(--console-accent)]" />
-                  {c.scheduler.runtimeTitle}
-                </div>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {[
-                    { k: "Go Heap", v: "114 MB", sub: "GC 1.8ms" },
-                    { k: "Goroutines", v: "248", sub: "WS Pool 42" },
-                    { k: "Context Cache", v: "94.2%", sub: "Redis 7" },
-                    { k: "Proxy Pool", v: "16 / 16", sub: "Sticky OK" },
-                  ].map((metric) => (
-                    <div key={metric.k} className="rounded-lg bg-[var(--console-bg)] p-2.5 ring-1 ring-[var(--console-border)]">
-                      <div className="text-[10px] text-[var(--console-fg3)]">{metric.k}</div>
-                      <div className="mt-1 font-mono text-sm font-bold text-[var(--console-fg)]">{metric.v}</div>
-                      <div className="mt-0.5 font-mono text-[10px] text-[var(--console-healthy-text)]">{metric.sub}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {scene === "apikeys" && (
-            <motion.div
-              key="apikeys"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-[var(--console-fg)]">{c.apikeys.title}</h3>
-                  <p className="text-xs text-[var(--console-fg3)]">{c.apikeys.subtitle}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCreateKey}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--console-accent)] px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {c.apikeys.createBtn}
-                </button>
-              </div>
-
-              <div className="space-y-2.5">
-                {apiKeys.map((item) => {
-                  const pct = Math.min(100, Math.round((item.usedUsd / item.limitUsd) * 100));
+                {filteredAccounts.map((acc) => {
+                  const ch = CHANNEL_META[acc.channel];
+                  const st = tierStyle(acc.tier);
                   return (
                     <div
-                      key={item.id}
-                      className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-3.5"
+                      key={acc.id}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1.6fr 0.8fr 0.9fr 1.3fr 0.65fr",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "9px 12px",
+                        borderBottom: "1px solid var(--console-border)",
+                        fontSize: 11.5,
+                      }}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--console-fg)]">{item.name}</div>
-                          <div className="mt-1 flex items-center gap-2">
-                            <code className="rounded bg-[var(--console-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--console-fg2)]">
-                              {item.maskedKey}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyKey(item.maskedKey)}
-                              className="text-[var(--console-fg3)] hover:text-[var(--console-accent)]"
-                              aria-label="Copy key"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="mono" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 }}>
+                          {acc.email}
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {item.channels.map((chName) => (
-                            <span
-                              key={chName}
-                              className="rounded-full bg-[var(--console-selected)] px-2 py-0.5 text-[10px] font-medium text-[var(--console-selected-text)]"
-                            >
-                              {chName}
-                            </span>
-                          ))}
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                              fontSize: 10,
+                              fontWeight: 600,
+                              background: ch.bg,
+                              color: ch.color,
+                            }}
+                          >
+                            <ChannelIconReact channel={acc.channel} size={11} />
+                            {ch.label}
+                          </span>
+                          <span style={{ fontSize: 10, color: "var(--console-fg3)" }}>{acc.plan}</span>
                         </div>
                       </div>
 
-                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <div className="mb-1 flex justify-between text-[11px]">
-                            <span className="text-[var(--console-fg3)]">{c.apikeys.quotaLabel}</span>
-                            <span className="font-mono font-semibold text-[var(--console-fg)]">
-                              ${item.usedUsd.toFixed(2)} / ${item.limitUsd.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--console-subtle)]">
-                            <div
-                              className="h-full rounded-full bg-[var(--console-accent)]"
-                              style={{ width: `${Math.max(4, pct)}%` }}
-                            />
-                          </div>
+                      <div>
+                        <span
+                          className="mono"
+                          style={{
+                            display: "inline-block",
+                            padding: "2px 7px",
+                            borderRadius: 99,
+                            fontSize: 10,
+                            fontWeight: 600,
+                            background: st.bg,
+                            color: st.text,
+                          }}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+
+                      <div className="mono" style={{ fontSize: 11 }}>
+                        <div style={{ fontWeight: 600 }}>{acc.score} pts</div>
+                        <div style={{ fontSize: 10, color: "var(--console-fg3)" }}>conc {acc.concurrency}</div>
+                      </div>
+
+                      <div className="mono" style={{ fontSize: 10 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+                          <span style={{ color: "var(--console-fg3)" }}>5h {acc.window5hUsd}</span>
+                          <span>{acc.window5hPct}%</span>
                         </div>
-                        <div className="flex items-center justify-between rounded-lg bg-[var(--console-bg)] px-3 py-1.5 text-[11px]">
-                          <span className="text-[var(--console-fg3)]">{c.apikeys.weeklyBudget}</span>
-                          <span className="font-mono font-medium text-[var(--console-fg)]">
-                            {item.weeklyReqs} · ↺ {item.resetIn}
-                          </span>
+                        <div style={{ height: 4, borderRadius: 99, background: "var(--console-subtle)", overflow: "hidden" }}>
+                          <div
+                            style={{
+                              height: "100%",
+                              width: `${acc.window5hPct}%`,
+                              background:
+                                acc.window5hPct > 85
+                                  ? "var(--console-risky-text)"
+                                  : acc.window5hPct > 60
+                                    ? "var(--console-warm-text)"
+                                    : "var(--console-healthy-text)",
+                            }}
+                          />
                         </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3, color: "var(--console-fg3)" }}>
+                          <span>7d {acc.window7dUsd}</span>
+                          <span>{acc.window7dPct}%</span>
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: "right" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleProbe(acc.id, acc.latencyMs, acc.score)}
+                          className="c2a-btn"
+                          style={{ fontSize: 11 }}
+                        >
+                          <Zap size={11} style={{ opacity: probingId === acc.id ? 0.5 : 1 }} />
+                          {c.accounts.testBtn}
+                        </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </motion.div>
-          )}
+            </div>
+          </div>
+        )}
 
-          {scene === "studio" && (
-            <motion.div
-              key="studio"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="space-y-4"
-            >
+        {scene === "scheduler" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <div>
-                <h3 className="text-base font-bold text-[var(--console-fg)]">{c.studio.title}</h3>
-                <p className="text-xs text-[var(--console-fg3)]">{c.studio.subtitle}</p>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{c.scheduler.title}</div>
+                <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.scheduler.subtitle}</div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <span style={{ fontSize: 11, color: "var(--console-fg3)" }}>{c.scheduler.engineLabel}:</span>
+                {(["legacy", "shadow", "indexed"] as SchedulerEngine[]).map((eng) => (
+                  <button
+                    key={eng}
+                    type="button"
+                    onClick={() => {
+                      setSchedulerEngine(eng);
+                      showToast(c.scheduler.engineChangedToast.replace("{engine}", eng));
+                    }}
+                    className={`c2a-btn mono${schedulerEngine === eng ? " c2a-btn--primary" : ""}`}
+                    style={{ fontSize: 11 }}
+                  >
+                    {eng}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="c2a-panel">
+              <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>{c.scheduler.tierMatrix}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 9 }}>
+                {[
+                  {
+                    tier: "healthy" as HealthTier,
+                    count: 124,
+                    cap: "MaxConcurrency (100%)",
+                    descZh: "优先参与调度，支持按评分加权轮询与会话亲和",
+                    descEn: "Preferred tier with score-weighted routing & sticky affinity",
+                  },
+                  {
+                    tier: "warm" as HealthTier,
+                    count: 9,
+                    cap: "max(1, base / 2)",
+                    descZh: "轻度压力下自动收缩一半并发，平滑消化波动",
+                    descEn: "Automatically halves concurrency cap under soft upstream pressure",
+                  },
+                  {
+                    tier: "risky" as HealthTier,
+                    count: 4,
+                    cap: "Fixed 1",
+                    descZh: "仅放行单并发探测请求，连续成功后自动恢复",
+                    descEn: "Single-slot probe traffic only until consecutive health recovery",
+                  },
+                  {
+                    tier: "banned" as HealthTier,
+                    count: 1,
+                    cap: "0 (Paused)",
+                    descZh: "暂停业务路由，后台低频周期探测自动摘除异常",
+                    descEn: "Excluded from live traffic; low-frequency background recovery probes",
+                  },
+                ].map((item) => {
+                  const st = tierStyle(item.tier);
+                  return (
+                    <div
+                      key={item.tier}
+                      style={{
+                        border: "1px solid var(--console-border)",
+                        background: "var(--console-bg)",
+                        borderRadius: 5,
+                        padding: 10,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <span
+                          className="mono"
+                          style={{
+                            padding: "2px 7px",
+                            borderRadius: 99,
+                            fontSize: 10.5,
+                            fontWeight: 600,
+                            background: st.bg,
+                            color: st.text,
+                          }}
+                        >
+                          {item.tier}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>
+                          {item.count} accs
+                        </span>
+                      </div>
+                      <div className="mono" style={{ marginTop: 7, fontSize: 11, color: "var(--console-accent)" }}>
+                        {item.cap}
+                      </div>
+                      <div style={{ marginTop: 4, fontSize: 11, color: "var(--console-fg3)" }}>
+                        {lang === "zh" ? item.descZh : item.descEn}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="c2a-panel">
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+                <Cpu size={14} style={{ color: "var(--console-accent)" }} />
+                {c.scheduler.runtimeTitle}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+                {[
+                  { k: "Go Heap", v: "114 MB", sub: "GC 1.8ms" },
+                  { k: "Goroutines", v: "248", sub: "WS Pool 42" },
+                  { k: "Context Cache", v: "94.2%", sub: "Redis 7" },
+                  { k: "Proxy Pool", v: "16 / 16", sub: "Sticky OK" },
+                ].map((metric) => (
+                  <div
+                    key={metric.k}
+                    style={{
+                      background: "var(--console-bg)",
+                      border: "1px solid var(--console-border)",
+                      borderRadius: 5,
+                      padding: 9,
+                    }}
+                  >
+                    <div style={{ fontSize: 10, color: "var(--console-fg3)" }}>{metric.k}</div>
+                    <div className="mono" style={{ marginTop: 4, fontSize: 14, fontWeight: 600 }}>
+                      {metric.v}
+                    </div>
+                    <div className="mono" style={{ marginTop: 2, fontSize: 10, color: "var(--console-healthy-text)" }}>
+                      {metric.sub}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {scene === "apikeys" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{c.apikeys.title}</div>
+                <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.apikeys.subtitle}</div>
+              </div>
+              <button type="button" onClick={handleCreateKey} className="c2a-btn c2a-btn--primary">
+                <Plus size={13} />
+                {c.apikeys.createBtn}
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              {apiKeys.map((item) => {
+                const pct = Math.min(100, Math.round((item.usedUsd / item.limitUsd) * 100));
+                return (
+                  <div key={item.id} className="c2a-panel">
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <div>
+                        <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.name}</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+                          <code
+                            className="mono"
+                            style={{
+                              background: "var(--console-subtle)",
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              fontSize: 11,
+                              color: "var(--console-fg2)",
+                            }}
+                          >
+                            {item.maskedKey}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyKey(item.maskedKey)}
+                            className="c2a-btn"
+                            style={{ padding: "2px 5px", border: 0, background: "transparent" }}
+                            aria-label="Copy key"
+                          >
+                            <Copy size={12} />
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {item.channels.map((chName) => (
+                          <span
+                            key={chName}
+                            style={{
+                              padding: "2px 7px",
+                              borderRadius: 99,
+                              fontSize: 10,
+                              background: "var(--console-selected)",
+                              color: "var(--console-selected-text)",
+                            }}
+                          >
+                            {chName}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10, marginTop: 10 }}>
+                      <div>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
+                          <span style={{ color: "var(--console-fg3)" }}>{c.apikeys.quotaLabel}</span>
+                          <span className="mono" style={{ fontWeight: 600 }}>
+                            ${item.usedUsd.toFixed(2)} / ${item.limitUsd.toFixed(2)}
+                          </span>
+                        </div>
+                        <div style={{ height: 5, borderRadius: 99, background: "var(--console-subtle)", overflow: "hidden" }}>
+                          <div style={{ height: "100%", width: `${Math.max(4, pct)}%`, background: "var(--console-accent)" }} />
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          background: "var(--console-bg)",
+                          border: "1px solid var(--console-border)",
+                          borderRadius: 5,
+                          padding: "5px 10px",
+                          fontSize: 11,
+                        }}
+                      >
+                        <span style={{ color: "var(--console-fg3)" }}>{c.apikeys.weeklyBudget}</span>
+                        <span className="mono">
+                          {item.weeklyReqs} · ↺ {item.resetIn}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {scene === "studio" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{c.studio.title}</div>
+              <div style={{ fontSize: 11.5, color: "var(--console-fg3)" }}>{c.studio.subtitle}</div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+              <div className="c2a-panel">
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                  <ShieldCheck size={14} style={{ color: "var(--console-healthy-text)" }} />
+                  {c.studio.promptFilterTitle}
+                </div>
+                <div style={{ fontSize: 11, color: "var(--console-fg3)", marginBottom: 10 }}>{c.studio.promptFilterDesc}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                  {guards.map((g) => (
+                    <div
+                      key={g.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        border: "1px solid var(--console-border)",
+                        background: "var(--console-bg)",
+                        borderRadius: 5,
+                        padding: "7px 10px",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 11.5, fontWeight: 500 }}>{lang === "zh" ? g.nameZh : g.nameEn}</div>
+                        <div className="mono" style={{ fontSize: 10, color: "var(--console-fg3)" }}>
+                          {g.hits} hits / 7d
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={g.enabled}
+                        onClick={() => {
+                          const nextState = !g.enabled;
+                          setGuards((prev) => prev.map((row) => (row.id === g.id ? { ...row, enabled: nextState } : row)));
+                          showToast(
+                            c.studio.toggledToast
+                              .replace("{name}", lang === "zh" ? g.nameZh : g.nameEn)
+                              .replace("{state}", nextState ? (lang === "zh" ? "启用" : "enabled") : lang === "zh" ? "关闭" : "paused"),
+                          );
+                        }}
+                        className={`c2a-btn mono${g.enabled ? " c2a-btn--primary" : ""}`}
+                        style={{ fontSize: 10.5 }}
+                      >
+                        {g.enabled ? "ON" : "OFF"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4">
-                  <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-[var(--console-fg)]">
-                    <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                    {c.studio.promptFilterTitle}
+              <div className="c2a-panel" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+                    <ImageIcon size={14} style={{ color: "var(--console-accent)" }} />
+                    {c.studio.imageStudioTitle}
                   </div>
-                  <p className="mb-3 text-[11px] text-[var(--console-fg3)]">{c.studio.promptFilterDesc}</p>
-                  <div className="space-y-2">
-                    {guards.map((g) => (
-                      <div
-                        key={g.id}
-                        className="flex items-center justify-between rounded-lg border border-[var(--console-border)] bg-[var(--console-bg)] px-3 py-2"
+                  <div style={{ fontSize: 11.5, color: "var(--console-fg3)", lineHeight: 1.55 }}>{c.studio.imageStudioDesc}</div>
+                </div>
+                <div
+                  style={{
+                    marginTop: 14,
+                    padding: 12,
+                    borderRadius: 5,
+                    border: "1px dashed var(--console-border)",
+                    background: "var(--console-bg)",
+                  }}
+                >
+                  <div className="mono" style={{ fontSize: 10.5, color: "var(--console-fg3)" }}>
+                    POST /v1/images/jobs · upscale_fit=cover
+                  </div>
+                  <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {["gpt-image-1.5", "grok-imagine", "2K / 4K", "/image-studio"].map((tag) => (
+                      <span
+                        key={tag}
+                        className="mono"
+                        style={{
+                          padding: "2px 7px",
+                          borderRadius: 4,
+                          fontSize: 10,
+                          background: "var(--console-surface)",
+                          border: "1px solid var(--console-border)",
+                        }}
                       >
-                        <div>
-                          <div className="text-xs font-medium text-[var(--console-fg)]">
-                            {language === "zh" ? g.nameZh : g.nameEn}
-                          </div>
-                          <div className="font-mono text-[10px] text-[var(--console-fg3)]">{g.hits} hits / 7d</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextState = !g.enabled;
-                            setGuards((prev) => prev.map((row) => (row.id === g.id ? { ...row, enabled: nextState } : row)));
-                            showToast(
-                              c.studio.toggledToast
-                                .replace("{name}", language === "zh" ? g.nameZh : g.nameEn)
-                                .replace("{state}", nextState ? (language === "zh" ? "启用" : "enabled") : (language === "zh" ? "关闭" : "paused")),
-                            );
-                          }}
-                          className={cn(
-                            "relative h-5 w-9 rounded-full transition-colors",
-                            g.enabled ? "bg-emerald-500" : "bg-[var(--console-border)]",
-                          )}
-                          aria-pressed={g.enabled}
-                        >
-                          <span
-                            className={cn(
-                              "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform",
-                              g.enabled ? "left-[18px]" : "left-0.5",
-                            )}
-                          />
-                        </button>
-                      </div>
+                        {tag}
+                      </span>
                     ))}
                   </div>
                 </div>
-
-                <div className="flex flex-col justify-between rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] p-4">
-                  <div>
-                    <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-[var(--console-fg)]">
-                      <ImageIcon className="h-4 w-4 text-[var(--console-cyan)]" />
-                      {c.studio.imageStudioTitle}
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-[var(--console-fg3)]">{c.studio.imageStudioDesc}</p>
-                  </div>
-                  <div className="mt-4 space-y-2">
-                    <div className="rounded-lg bg-gradient-to-br from-blue-500/15 via-cyan-500/10 to-violet-500/15 p-3 ring-1 ring-[var(--console-border)]">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-mono font-semibold text-[var(--console-fg)]">POST /v1/images/jobs</span>
-                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-500">
-                          4K cover
-                        </span>
-                      </div>
-                      <p className="mt-1.5 font-mono text-[10px] text-[var(--console-fg2)]">
-                        model: "gpt-image-1.5" · upscale_fit: "cover" · async gallery
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--console-healthy-text)]">
-                      <Check className="h-3.5 w-3.5" />
-                      <span>{c.studio.guardEnabled} · /image-studio · /key-usage · /account-portal</span>
-                    </div>
-                  </div>
-                </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </div>
+        )}
 
-        {/* Floating In-Console Toast */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.16 }}
-              className="absolute bottom-3 right-3 z-20 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-xl border border-[var(--console-border)] bg-[var(--console-surface)] px-3.5 py-2 text-xs font-medium text-[var(--console-fg)] shadow-xl"
-            >
-              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-              <span className="truncate">{toast.text}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {toast && (
+          <div key={toast.id} className="c2a-toast" role="status" aria-live="polite">
+            <Check size={13} />
+            <span>{toast.text}</span>
+          </div>
+        )}
       </div>
     </div>
   );

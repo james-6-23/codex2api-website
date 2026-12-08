@@ -1,0 +1,11 @@
+---
+import DocsView from "@/components/DocsView.astro";
+import { DOC_ITEMS } from "@/content/docs";
+
+export function getStaticPaths() {
+  return DOC_ITEMS.map((item) => ({ params: { docId: item.id } }));
+}
+
+const { docId } = Astro.params;
+---
+<DocsView lang="zh" docId={docId!} currentPath={`/docs/${docId}/`} />

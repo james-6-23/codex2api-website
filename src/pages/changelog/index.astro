@@ -1,0 +1,6 @@
+---
+import ChangelogView from "@/components/ChangelogView.astro";
+import { getLatestVersion } from "@/lib/changelog";
+const latest = getLatestVersion();
+---
+<ChangelogView lang="zh" version={latest} currentPath="/changelog/" />

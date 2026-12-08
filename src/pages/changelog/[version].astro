@@ -1,0 +1,11 @@
+---
+import ChangelogView from "@/components/ChangelogView.astro";
+import { getChangelogIndex } from "@/lib/changelog";
+
+export function getStaticPaths() {
+  return getChangelogIndex().versions.map((v) => ({ params: { version: v.version } }));
+}
+
+const { version } = Astro.params;
+---
+<ChangelogView lang="zh" version={version!} currentPath={`/changelog/${version}/`} />

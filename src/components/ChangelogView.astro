@@ -1,0 +1,353 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import MermaidHydrator from "@/components/MermaidHydrator.astro";
+import { getLocalizedPath, type Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+import { getChangelogIndex, readChangelogVersion } from "@/lib/changelog";
+import { SITE_LINKS } from "@/lib/constants";
+import { renderMarkdown } from "@/lib/markdown";
+
+interface Props {
+  lang: Language;
+  version: string;
+  currentPath: string;
+}
+
+const { lang, version, currentPath } = Astro.props;
+const t = translations[lang];
+const cp = t.changelogPage;
+const index = getChangelogIndex();
+const activeEntry = index.versions.find((v) => v.version === version) ?? index.versions[0];
+const rawBody = readChangelogVersion(activeEntry.version);
+const { html, headings, hasMermaid } = await renderMarkdown(rawBody, { lang, rewriteDocLinks: true });
+const tocHeadings = headings.filter((h) => h.level >= 2 && h.level <= 3);
+
+const title = `v${activeEntry.version} — ${cp.title} — Codex2API`;
+const description = activeEntry.summary || `Codex2API v${activeEntry.version} (${activeEntry.date})`;
+---
+
+<BaseLayout lang={lang} title={title} description={description} currentPath={currentPath}>
+  <section class="cl-shell">
+    <div class="shell">
+      <div class="cl-grid">
+        <!-- Left Version Sidebar -->
+        <aside class="cl-aside" aria-label={cp.versions}>
+          <div class="cl-sticky">
+            <div class="cl-aside-head">
+              <span class="mono">{cp.versions}</span>
+              <span class="mono cl-count">{cp.totalReleases.replace("{count}", String(index.total))}</span>
+            </div>
+
+            <nav class="cl-list">
+              {index.versions.map((v) => {
+                const isActive = v.version === activeEntry.version;
+                return (
+                  <a
+                    href={getLocalizedPath(`/changelog/${v.version}`, lang)}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <span class="mono">v{v.version}</span>
+                    <span class="mono cl-date">{v.date}</span>
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        <!-- Center Release Notes Card -->
+        <article class="cl-article">
+          <header class="cl-header">
+            <div class="cl-badges mono">
+              <span class="cl-tag">v{activeEntry.version}</span>
+              <span class="cl-meta-date">{activeEntry.date}</span>
+              {activeEntry.isPreRelease && <span class="cl-pre">{cp.betaRelease}</span>}
+              <a
+                class="cl-gh"
+                href={`${SITE_LINKS.releases}/tag/v${activeEntry.version}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Release ↗
+              </a>
+            </div>
+            <h1>Codex2API v{activeEntry.version}</h1>
+            {activeEntry.summary && <p class="cl-summary">{activeEntry.summary}</p>}
+          </header>
+
+          <div class="prose" set:html={html} />
+        </article>
+
+        <!-- Right TOC -->
+        <aside class="cl-toc" aria-label={cp.inVersion.replace("{version}", activeEntry.version)}>
+          {tocHeadings.length > 0 && (
+            <div class="cl-sticky">
+              <div class="toc-title mono">{cp.inVersion.replace("{version}", activeEntry.version)}</div>
+              <ul class="toc-list">
+                {tocHeadings.map((h) => (
+                  <li class={h.level === 3 ? "toc-sub" : undefined}>
+                    <a href={`#${h.id}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile Version Picker -->
+  <button
+    type="button"
+    class="mobile-fab mono"
+    data-open-dialog="changelog-drawer-dialog"
+    aria-label={cp.openVersions}
+  >
+    v{activeEntry.version} · {cp.versions}
+  </button>
+
+  <dialog id="changelog-drawer-dialog" class="drawer-dialog drawer-dialog--left" closedby="any" aria-labelledby="cl-drawer-title">
+    <div class="drawer-body">
+      <div class="drawer-top">
+        <h1 id="cl-drawer-title">{cp.versions} ({index.total})</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-btn" aria-label={cp.closeVersions}>✕</button>
+        </form>
+      </div>
+      <nav class="cl-list">
+        {index.versions.map((v) => (
+          <a
+            href={getLocalizedPath(`/changelog/${v.version}`, lang)}
+            aria-current={v.version === activeEntry.version ? "page" : undefined}
+          >
+            <span class="mono">v{v.version}</span>
+            <span class="mono cl-date">{v.date}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  </dialog>
+
+  {hasMermaid && <MermaidHydrator />}
+</BaseLayout>
+
+<style>
+  .cl-shell {
+    padding-block: clamp(1.75rem, 3vw, 2.75rem) clamp(3.5rem, 6vw, 5rem);
+  }
+
+  .cl-grid {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) 13.5rem;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    align-items: start;
+  }
+
+  .cl-sticky {
+    position: sticky;
+    top: 5.25rem;
+    max-height: calc(100svh - 6.5rem);
+    overflow-y: auto;
+    padding-right: 0.35rem;
+  }
+
+  .cl-aside-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    margin-bottom: 0.65rem;
+    padding-inline: 0.45rem;
+  }
+
+  .cl-count {
+    font-size: 0.68rem;
+  }
+
+  .cl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+
+  .cl-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.42rem 0.68rem;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    color: var(--fg-muted);
+    transition: color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .cl-list a:hover {
+    color: var(--fg);
+    background: var(--hover);
+  }
+
+  .cl-list a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .cl-date {
+    font-size: 0.7rem;
+    color: var(--fg-dim);
+  }
+
+  .cl-article {
+    min-width: 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    padding: clamp(1.35rem, 3vw, 2.4rem);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .cl-header {
+    padding-bottom: 1.35rem;
+    margin-bottom: 1.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cl-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.76rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .cl-tag {
+    padding: 0.2rem 0.6rem;
+    background: var(--accent);
+    color: #ffffff;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .cl-meta-date {
+    color: var(--fg-dim);
+  }
+
+  .cl-pre {
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    background: var(--sig-warn-soft);
+    color: var(--sig-warn);
+  }
+
+  .cl-gh {
+    margin-left: auto;
+    color: var(--fg-muted);
+  }
+
+  .cl-gh:hover {
+    color: var(--accent);
+  }
+
+  .cl-header h1 {
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+    line-height: 1.15;
+  }
+
+  .cl-summary {
+    margin-top: 0.6rem;
+    color: var(--fg-muted);
+    font-size: 0.96rem;
+  }
+
+  .toc-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fg-dim);
+    margin-bottom: 0.65rem;
+  }
+
+  .toc-list {
+    border-left: 1px solid var(--line);
+  }
+
+  .toc-list a {
+    display: block;
+    padding: 0.26rem 0.7rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--fg-dim);
+  }
+
+  .toc-list a:hover {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .toc-sub a {
+    padding-left: 1.3rem;
+  }
+
+  .mobile-fab {
+    display: none;
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 25;
+    border: 0;
+    background: var(--accent);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 0.62rem 1.15rem;
+    font-size: 0.78rem;
+    cursor: pointer;
+    box-shadow: 0 10px 28px var(--accent-glow);
+  }
+
+  .drawer-body {
+    padding: 1.25rem 1.35rem;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .drawer-top h1 {
+    font-size: 1.05rem;
+  }
+
+  @media (width <= 76rem) {
+    .cl-grid {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+    .cl-toc {
+      display: none;
+    }
+  }
+
+  @media (width <= 56rem) {
+    .cl-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cl-aside {
+      display: none;
+    }
+    .mobile-fab {
+      display: inline-flex;
+    }
+  }
+</style>

@@ -1,0 +1,65 @@
+---
+import codexColorUrl from "@lobehub/icons-static-svg/icons/codex-color.svg?url";
+import claudeColorUrl from "@lobehub/icons-static-svg/icons/claude-color.svg?url";
+import antigravityColorUrl from "@lobehub/icons-static-svg/icons/antigravity-color.svg?url";
+import kiroColorUrl from "@lobehub/icons-static-svg/icons/kiro-color.svg?url";
+import grokRawSvg from "@lobehub/icons-static-svg/icons/grok.svg?raw";
+import opencodeRawSvg from "@lobehub/icons-static-svg/icons/opencode.svg?raw";
+
+interface Props {
+  channel: string;
+  size?: number;
+}
+
+const { channel, size = 22 } = Astro.props;
+
+const COLOR_ICONS: Record<string, { src: string; alt: string; rounded?: boolean }> = {
+  codex: { src: codexColorUrl, alt: "Codex (OpenAI)", rounded: true },
+  claude: { src: claudeColorUrl, alt: "Claude (Anthropic)" },
+  antigravity: { src: antigravityColorUrl, alt: "Antigravity (Google)" },
+  kiro: { src: kiroColorUrl, alt: "Kiro" },
+};
+
+const MONO_SVGS: Record<string, string> = {
+  grok: grokRawSvg,
+  opencode: opencodeRawSvg,
+};
+
+const colorIcon = COLOR_ICONS[channel];
+const monoSvg = MONO_SVGS[channel];
+---
+
+{colorIcon ? (
+  <img
+    src={colorIcon.src}
+    alt={colorIcon.alt}
+    width={size}
+    height={size}
+    loading="lazy"
+    decoding="async"
+    style={`width:${size}px;height:${size}px;object-fit:contain;display:block;flex:none;${colorIcon.rounded ? "border-radius:22%;" : ""}`}
+  />
+) : monoSvg ? (
+  <span
+    aria-hidden="true"
+    class="mono-channel-icon"
+    style={`font-size:${size}px;width:${size}px;height:${size}px;`}
+    set:html={monoSvg}
+  />
+) : null}
+
+<style>
+  .mono-channel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .mono-channel-icon :global(svg) {
+    display: block;
+    width: 1em;
+    height: 1em;
+  }
+</style>

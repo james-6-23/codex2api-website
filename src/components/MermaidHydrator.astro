@@ -1,0 +1,54 @@
+---
+// Only loaded on pages whose Markdown contains ```mermaid blocks.
+---
+
+<script>
+  const boxes = [...document.querySelectorAll<HTMLElement>("[data-mermaid-source]")];
+  if (boxes.length) {
+    const isNight = () => {
+      const root = document.documentElement;
+      if (root.dataset.theme === "night") return true;
+      if (root.dataset.theme === "day") return false;
+      return matchMedia("(prefers-color-scheme: dark)").matches;
+    };
+
+    const renderAll = async () => {
+      const { default: mermaid } = await import("mermaid");
+      const dark = isNight();
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: dark ? "dark" : "neutral",
+        securityLevel: "loose",
+        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif',
+        flowchart: {
+          htmlLabels: true,
+          padding: 18,
+          nodeSpacing: 44,
+          rankSpacing: 52,
+        },
+        themeVariables: {
+          fontSize: "13px",
+        },
+      });
+
+      for (let i = 0; i < boxes.length; i++) {
+        const box = boxes[i];
+        const source = box.dataset.mermaidSource ?? "";
+        if (!source) continue;
+        try {
+          const { svg } = await mermaid.render(`c2a-mermaid-${i}-${Date.now()}`, source);
+          box.innerHTML = svg;
+        } catch {
+          // Keep readable fallback <pre>
+        }
+      }
+    };
+
+    renderAll();
+
+    new MutationObserver(() => renderAll()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
+</script>

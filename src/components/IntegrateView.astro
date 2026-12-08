@@ -1,0 +1,306 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getLocalizedPath, type Language } from "@/i18n/routes";
+import { translations } from "@/i18n/translations";
+
+interface Props {
+  lang: Language;
+  currentPath: string;
+}
+
+const { lang, currentPath } = Astro.props;
+const t = translations[lang];
+const ip = t.integratePage;
+
+const CLIENT_GUIDES = [
+  {
+    id: "codex-cli",
+    name: "Codex CLI",
+    filename: "~/.codex/config.toml",
+    code: `model_provider = "codex2api"
+model = "gpt-5.4-codex"
+
+[model_providers.codex2api]
+name = "Codex2API"
+base_url = "https://your-gateway.example.com/v1"
+env_key = "CODEX2API_API_KEY"
+wire_api = "responses"`,
+  },
+  {
+    id: "claude-code",
+    name: "Claude Code",
+    filename: "~/.claude/settings.json",
+    code: `{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://your-gateway.example.com",
+    "ANTHROPIC_AUTH_TOKEN": "sk-c2a-your-api-key",
+    "ANTHROPIC_MODEL": "claude-sonnet-4-6"
+  }
+}`,
+  },
+  {
+    id: "openai-python",
+    name: "OpenAI Python SDK",
+    filename: "app.py",
+    code: `from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://your-gateway.example.com/v1",
+    api_key="sk-c2a-your-api-key",
+    # Optional: local sticky routing without leaking header upstream
+    default_headers={"X-Codex2API-Affinity-Key": "user-123"},
+)
+
+resp = client.chat.completions.create(
+    model="gpt-5.4-codex",
+    messages=[{"role": "user", "content": "Explain health-scored scheduling"}],
+    stream=True,
+)`,
+  },
+  {
+    id: "images-videos",
+    name: "Images & Videos API",
+    filename: "media.sh",
+    code: `# Async 4K image generation job (supports upscale_fit: cover | pad)
+curl -X POST https://your-gateway.example.com/v1/images/jobs \\
+  -H "Authorization: Bearer sk-c2a-your-api-key" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "gpt-image-1.5",
+    "prompt": "Minimalist glass isometric server rack icon",
+    "size": "1536x1024",
+    "upscale_fit": "cover"
+  }'
+
+# Grok Imagine async video generation
+curl -X POST https://your-gateway.example.com/v1/videos/generations \\
+  -H "Authorization: Bearer sk-c2a-your-api-key" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "grok-imagine-video", "prompt": "Cinematic orbital sunrise"}'`,
+  },
+];
+
+const PUBLIC_ENDPOINTS = [
+  { path: "POST /v1/chat/completions", zh: "OpenAI Chat Completions（SSE 流式与 JSON）", en: "OpenAI Chat Completions (SSE streaming & JSON)" },
+  { path: "POST /v1/responses", zh: "OpenAI Responses API（SSE、JSON、previous_response_id 续链）", en: "OpenAI Responses API (SSE, JSON, previous_response_id)" },
+  { path: "GET /v1/responses", zh: "原生 Responses WebSocket（response.create / response.interrupt）", en: "Native Responses WebSocket (response.create / interrupt)" },
+  { path: "POST /v1/responses/compact", zh: "上下文压缩端点", en: "Context compaction endpoint" },
+  { path: "POST /v1/messages", zh: "Anthropic Messages API（原生 Claude 透传或 Codex / Kiro 桥接）", en: "Anthropic Messages API (native Claude or Codex/Kiro bridge)" },
+  { path: "POST /v1/images/generations · /edits", zh: "同步生图与图片编辑（gpt-image-*、grok-imagine，支持 cover/pad）", en: "Sync image generation & edits (gpt-image-*, grok-imagine)" },
+  { path: "POST /v1/images/jobs · GET /:id", zh: "异步生图任务队列与服务器产物代理下载", en: "Async image job queue & server gallery downloads" },
+  { path: "POST /v1/videos/generations · /edits · /extensions", zh: "Grok Imagine 异步生视频工作流（支持 Range 视频流下载）", en: "Grok Imagine async video workflows (Range download)" },
+  { path: "POST /v1/messages/count_tokens · /responses/input_tokens", zh: "本地 Token 估算兼容端点", en: "Local token estimation compatibility endpoints" },
+  { path: "GET /v1/models · GET /health", zh: "动态模型列表（兼容 Codex 清单）与服务健康检查", en: "Dynamic OpenAI model list & health check" },
+];
+
+const title = `${ip.title} — Codex2API`;
+const description = ip.subtitle;
+const defaultGuide = CLIENT_GUIDES[0];
+---
+
+<BaseLayout lang={lang} title={title} description={description} currentPath={currentPath}>
+  <!-- Client Snippets -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>{ip.badge}</span>
+        <h1 class="page-h1" data-type data-type-speed="20">{ip.title}</h1>
+        <p class="sec-aside">{ip.subtitle}</p>
+      </div>
+
+      <div class="sub-label mono">{ip.clientsTitle}</div>
+      <div class="lock-host" data-lock="CLIENT SNIPPETS · READY" data-reveal>
+      <div class="code-shell" data-tabs>
+        <div class="code-shell__bar">
+          <div class="tab-strip" role="tablist">
+            {CLIENT_GUIDES.map((g, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-tab-trigger={g.id}
+                data-tab-file={g.filename}
+                aria-selected={idx === 0 ? "true" : "false"}
+                class={`tab-btn${idx === 0 ? " is-active" : ""}`}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+          <div class="code-shell__meta">
+            <span class="code-shell__file" data-tab-filename>{defaultGuide.filename}</span>
+            <button
+              type="button"
+              class="copy-btn"
+              data-tab-copy
+              data-copy={defaultGuide.code}
+              data-label-copy={t.common.copy}
+              data-label-copied={t.common.copied}
+            >
+              {t.common.copy}
+            </button>
+          </div>
+        </div>
+
+        {CLIENT_GUIDES.map((g, idx) => {
+          const lines = g.code.split("\n");
+          return (
+            <div data-tab-panel={g.id} data-copy-text={g.code} hidden={idx !== 0}>
+              <pre class="code-shell__pre"><code>{lines.map((line, i) => (
+                <span class="code-line">
+                  <span class="code-line__no">{i + 1}</span>
+                  <span>{line || " "}</span>
+                </span>
+              ))}</code></pre>
+            </div>
+          );
+        })}
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public Endpoints Matrix -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>ENDPOINTS MATRIX</span>
+        <h2>{ip.endpointsTitle}</h2>
+        <p class="sec-aside">{ip.endpointsSubtitle}</p>
+      </div>
+
+      <div class="spec-table-wrap" data-reveal>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>{ip.colEndpoint}</th>
+              <th>{ip.colProtocol}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PUBLIC_ENDPOINTS.map((ep) => (
+              <tr>
+                <td class="mono ep-path">{ep.path}</td>
+                <td class="ep-desc">{lang === "zh" ? ep.zh : ep.en}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <a class="btn btn--surface btn--sm" href={getLocalizedPath("/docs/API", lang)}>
+          {lang === "zh" ? "查看完整 API 参考文档" : "Read Full API Reference"} →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Standalone User Portals -->
+  <section class="band">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-tag" data-sweep>USER PORTALS</span>
+        <h2>{ip.portalsTitle}</h2>
+        <p class="sec-aside">{ip.portalsSubtitle}</p>
+      </div>
+
+      <div class="spot-grid spot-grid--3" data-reveal>
+        {ip.portals.map((portal, idx) => (
+          <article class="spot-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem">
+              <span class="portal-path mono">{portal.path}</span>
+              <span class="card-num">{String(idx + 1).padStart(2, "0")}</span>
+            </div>
+            <h3 class="portal-title">{portal.title}</h3>
+            <p class="portal-desc">{portal.desc}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-h1 {
+    font-size: clamp(2rem, 4vw, 3.15rem);
+    line-height: 1.1;
+  }
+
+  .sub-label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    margin-bottom: 0.7rem;
+  }
+
+  .spec-table-wrap {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow-x: auto;
+  }
+
+  .spec-table {
+    width: 100%;
+    min-width: 36rem;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .spec-table th,
+  .spec-table td {
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .spec-table th {
+    font: 500 0.74rem / 1.4 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    background: var(--surface-2);
+  }
+
+  .spec-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .spec-table tbody tr:hover {
+    background: var(--hover);
+  }
+
+  .ep-path {
+    font-size: 0.8rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .ep-desc {
+    font-size: 0.9rem;
+    color: var(--fg-muted);
+  }
+
+  .portal-path {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.22rem 0.58rem;
+    border-radius: 6px;
+  }
+
+  .portal-title {
+    font-size: 1.06rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .portal-desc {
+    font-size: 0.89rem;
+    color: var(--fg-muted);
+    line-height: 1.65;
+  }
+</style>

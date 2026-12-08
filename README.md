@@ -1,15 +1,16 @@
 # Codex2API Website
 
-Official product website & documentation hub for [Codex2API](https://github.com/james-6-23/codex2api).
+Official product website & documentation hub for [Codex2API](https://github.com/james-6-23/codex2api), built with **Astro 7 SSG**, a custom **Swiss Precision Signal & Carbon Telemetry** design system, zero-dependency Vanilla TS motion choreography, self-hosted Fontsource fonts, and a targeted React Island for the embedded Admin Console preview.
 
-## Features
+## Architecture
 
-- **Editorial Landing Page**: Hero with scaled live interactive Admin Console preview, 6-channel ecosystem showcase, feature highlights, dual-mode interactive playground + real production screenshots, client integration spotlight, FAQ, and CTA.
-- **Deploy Hub (`/deploy`)**: One-click `deploy.sh` wizard guide, PostgreSQL + Redis / single-container SQLite / local source build switcher, first-run endpoints, and Live Demo card.
-- **Client Integration (`/integrate`)**: Copy-ready config snippets for Codex CLI, Claude Code, OpenAI Python SDK, Images/Videos API, full public endpoint matrix, and standalone user portals.
-- **Documentation Center (`/docs`)**: 3-column reader with `⌘K` instant search, Prism syntax highlighting, copyable code blocks, and sticky table of contents backed by real `codex2api/docs/*.md`.
-- **Changelog Viewer (`/changelog`)**: Automatically splits `CHANGELOG.md` into individual release pages (`scripts/split-changelog.mjs`) with version sidebar and TOC.
-- **Bilingual & Theme-Aware**: Full Chinese (`zh`) / English (`en`) routing and smooth Light / Dark mode support.
+- **Static Site Generation (Astro 7)**: Pre-renders 415 static pages across Chinese (`/zh/`) and English (`/en/`) routes — including 29 guides and 104 versioned release notes — with build-time Shiki dual-theme syntax highlighting and `sitemap-index.xml`.
+- **Original Titanium & Carbon Telemetry UI**: Cool titanium alabaster (`#f3f5f8`) & deep carbon (`#07090d`) dual themes with FOUC-free system-preference sync, `Space Grotesk Variable` + `Inter Variable` + `JetBrains Mono` self-hosted fonts, floating glass pill topbar, pointer-tracked spotlight cards, and native CSS scroll-driven progress hairline.
+- **Zero-Dependency Motion & Live Gateway Topology**:
+  - Interactive SVG multi-channel routing visualizer (`GatewayTopology.astro`) with real-time curved Bezier packet flow, clickable upstream channels, and live HTTP 429 failover simulation.
+  - Pure Vanilla TS choreography engine (`src/scripts/choreography.ts`): CSS Custom Highlight API typewriter (`::highlight(c2a-untyped)`), telemetry lock-on corner reticles, clip-path signal sweeps, quintic numeric counters, and magnetic CTAs.
+- **Documentation & Changelog**: Build-time Markdown compilation with automatic `.md` link rewriting, native `<dialog>` `⌘K` search, sticky scroll-spy TOC, and lazy-loaded Mermaid diagrams.
+- **Cloudflare Workers Static Assets**: Configured via `wrangler.jsonc` (`not_found_handling: "404-page"`) and immutable `/_astro/*` caching headers.
 
 ## Development
 
@@ -23,4 +24,5 @@ npm run dev
 ```bash
 npm run typecheck
 npm run build
+npm run preview
 ```

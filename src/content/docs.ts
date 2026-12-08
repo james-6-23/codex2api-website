@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Language } from "@/i18n/routes";
 
 export interface DocItem {
@@ -324,8 +326,6 @@ export const DOC_ITEMS: DocItem[] = [
 
 export const SIDEBAR_DOC_ITEMS = DOC_ITEMS.filter((d) => !d.hiddenFromSidebar);
 
-const docCache = new Map<string, string>();
-
 export function getDocTitle(item: DocItem, lang: Language) {
   return lang === "zh" ? item.titleZh : item.titleEn;
 }
@@ -334,14 +334,8 @@ export function getDocSummary(item: DocItem, lang: Language) {
   return lang === "zh" ? item.summaryZh : item.summaryEn;
 }
 
-export async function fetchDocMarkdown(docId: string): Promise<string> {
+export function readDocMarkdown(docId: string): string {
   const item = DOC_ITEMS.find((d) => d.id === docId) ?? DOC_ITEMS[0];
-  const cached = docCache.get(item.id);
-  if (cached) return cached;
-
-  const res = await fetch(`/docs/guides/${item.file}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const text = await res.text();
-  docCache.set(item.id, text);
-  return text;
+  const filePath = join(process.cwd(), "public", "docs", "guides", item.file);
+  return readFileSync(filePath, "utf8");
 }
