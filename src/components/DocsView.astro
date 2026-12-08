@@ -310,15 +310,19 @@ const searchEntries = DOC_ITEMS.map((item) => ({
 
 <style>
   .docs-shell {
-    padding-block: clamp(1.75rem, 3vw, 2.75rem) clamp(3.5rem, 6vw, 5rem);
+    padding-block: clamp(1.35rem, 2.2vw, 2rem) clamp(2.5rem, 4.2vw, 3.5rem);
     min-width: 0;
+  }
+
+  .docs-shell .shell {
+    --container: 1160px;
   }
 
   .docs-grid {
     display: grid;
-    grid-template-columns: 15.25rem minmax(0, 1fr) 13.5rem;
-    gap: clamp(1.5rem, 3vw, 2.5rem);
-    align-items: start;
+    grid-template-columns: 14.25rem minmax(0, 1fr) 12.75rem;
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    align-items: stretch;
     min-width: 0;
   }
 
@@ -329,8 +333,8 @@ const searchEntries = DOC_ITEMS.map((item) => ({
 
   .docs-sticky {
     position: sticky;
-    top: 5.25rem;
-    max-height: calc(100svh - 6.5rem);
+    top: 4.5rem;
+    max-height: calc(100svh - 5.5rem);
     overflow-y: auto;
     padding-right: 0.35rem;
     overscroll-behavior: contain;

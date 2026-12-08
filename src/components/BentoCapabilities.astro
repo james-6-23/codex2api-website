@@ -461,12 +461,14 @@ const spans = ["bento-span-7", "bento-span-5", "bento-span-5", "bento-span-7", "
     width: 6px;
     height: 6px;
     border-radius: 99px;
-    background: var(--line-strong);
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .bento-card:hover .bento-signal {
-    background: var(--accent);
+  .bento-card:hover .bento-signal,
+  .bento-card:focus-within .bento-signal {
+    opacity: 1;
     box-shadow: 0 0 8px var(--accent-glow);
   }
 
@@ -482,7 +484,11 @@ const spans = ["bento-span-7", "bento-span-5", "bento-span-5", "bento-span-7", "
   }
 
   .bento-visual {
-    margin-top: auto;
+    /* fill leftover height in stretched cards instead of leaving a gap above */
+    flex: 1 0 auto;
+    margin-top: 0.35rem;
+    align-content: center;
+    justify-content: center;
     padding: 0.85rem;
     border-radius: 10px;
     border: 1px solid var(--line);

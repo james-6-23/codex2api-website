@@ -10,6 +10,7 @@ import { getLocalizedPath, type Language } from "@/i18n/routes";
 import { translations } from "@/i18n/translations";
 import { getChangelogIndex, getLatestVersion } from "@/lib/changelog";
 import { SITE_LINKS } from "@/lib/constants";
+import { highlightLines, type HighlightedToken } from "@/lib/markdown";
 
 interface Props {
   lang: Language;
@@ -69,19 +70,30 @@ const CODE_SNIPPETS: Record<string, Array<{ text: string; changed?: boolean }>> 
   ],
 };
 
+const SNIPPET_LANG: Record<string, string> = { deploy: "bash", codex: "toml", claude: "json", sdk: "python" };
+
+const HIGHLIGHTED: Record<string, HighlightedToken[][]> = Object.fromEntries(
+  await Promise.all(
+    Object.entries(CODE_SNIPPETS).map(async ([id, lines]) => [
+      id,
+      await highlightLines(lines.map((l) => l.text).join("\n"), SNIPPET_LANG[id] ?? "text"),
+    ]),
+  ),
+);
+
 const defaultTab = t.tech.tabs[1] ?? t.tech.tabs[0];
 const defaultCopyText = (CODE_SNIPPETS[defaultTab.id] ?? []).map((l) => l.text).join("\n");
 
 const TELEMETRY_KPI =
   lang === "zh"
     ? [
-        { count: 6, decimals: 0, suffix: "", label: "统一纳管上游渠道", sub: "Codex · Claude · Grok · Antigravity · Kiro · OpenCode" },
+        { count: 6, decimals: 0, suffix: "", label: "统一纳管上游渠道", sub: "Codex · Claude · Grok 等 6 大渠道" },
         { count: 99.7, decimals: 1, suffix: "%", label: "健康感知调度可用率", sub: "429 秒级无感降级与自动恢复探活" },
         { count: 1.8, decimals: 1, suffix: "ms", label: "Go 网关路由开销", sub: "indexed 分层调度引擎 · 原生 SSE & WS" },
         { count: releaseCount, decimals: 0, suffix: "+", label: "持续迭代正式版本", sub: `最新 v${latestVersion} · MIT 开源协议` },
       ]
     : [
-        { count: 6, decimals: 0, suffix: "", label: "Unified Upstream Channels", sub: "Codex · Claude · Grok · Antigravity · Kiro · OpenCode" },
+        { count: 6, decimals: 0, suffix: "", label: "Unified Upstream Channels", sub: "Codex · Claude · Grok & 3 more" },
         { count: 99.7, decimals: 1, suffix: "%", label: "Health-Scheduled Uptime", sub: "Instant 429 cooldown failover & recovery probes" },
         { count: 1.8, decimals: 1, suffix: "ms", label: "Go Routing Overhead", sub: "indexed tiered engine · native SSE & WebSocket" },
         { count: releaseCount, decimals: 0, suffix: "+", label: "Shipped Releases", sub: `Latest v${latestVersion} · MIT Open Source` },
@@ -127,7 +139,7 @@ const TELEMETRY_KPI =
           </a>
         </div>
 
-        <h1 class="hero-title">{t.hero.slogan}</h1>
+        <h1 class="hero-title">{t.hero.slogan.split("\u200B").map((part) => <span class="phrase">{part}</span>)}</h1>
         <p class="hero-sub">{t.hero.subtitle}</p>
 
         <div class="actions">
@@ -184,7 +196,7 @@ const TELEMETRY_KPI =
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>{t.channels.badge}</span>
-        <h2>{t.channels.title}</h2>
+        <h2>{t.channels.title.split("\u200B").map((part) => <span class="phrase">{part}</span>)}</h2>
         <p class="sec-aside">{t.channels.subtitle}</p>
       </div>
 
@@ -324,6 +336,7 @@ const TELEMETRY_KPI =
 
         {t.tech.tabs.map((tab) => {
           const lines = CODE_SNIPPETS[tab.id] ?? [];
+          const tokenLines = HIGHLIGHTED[tab.id] ?? [];
           const rawText = lines.map((l) => l.text).join("\n");
           const isDefault = tab.id === defaultTab.id;
           return (
@@ -331,7 +344,11 @@ const TELEMETRY_KPI =
               <pre class="code-shell__pre"><code>{lines.map((line, i) => (
                 <span class={`code-line${line.changed ? " code-line--changed" : ""}`}>
                   <span class="code-line__no">{i + 1}</span>
-                  <span>{line.text || " "}</span>
+                  <span class="code-line__src">{line.text
+                    ? (tokenLines[i] ?? [{ content: line.text, style: "" }]).map((tok) => (
+                        <span class="tok" style={tok.style}>{tok.content}</span>
+                      ))
+                    : " "}</span>
                 </span>
               ))}</code></pre>
             </div>
@@ -428,7 +445,7 @@ const TELEMETRY_KPI =
 
 <style>
   .hero-band {
-    padding: clamp(2.5rem, 6vw, 4.75rem) 0 clamp(3.5rem, 6vw, 5.5rem);
+    padding: clamp(1.5rem, 3.2vw, 2.4rem) 0 clamp(1.4rem, 2.5vw, 2rem);
   }
 
   .hero-top {
@@ -496,9 +513,9 @@ const TELEMETRY_KPI =
   }
 
   .hero-title {
-    margin-top: 1.3rem;
-    font-size: clamp(2.25rem, 5vw, 4.1rem);
-    line-height: 1.08;
+    margin-top: 0.9rem;
+    font-size: clamp(1.95rem, 3.7vw, 3.15rem);
+    line-height: 1.09;
     font-weight: 700;
     color: var(--fg);
     max-width: 18ch;
@@ -532,11 +549,11 @@ const TELEMETRY_KPI =
   }
 
   .hero-sub {
-    margin: 1.15rem auto 0;
-    font-size: clamp(1rem, 1.35vw, 1.14rem);
-    line-height: 1.68;
+    margin: 0.85rem auto 0;
+    font-size: clamp(0.93rem, 1.15vw, 1.03rem);
+    line-height: 1.64;
     color: var(--fg-muted);
-    max-width: 44rem;
+    max-width: 40rem;
   }
 
   .hero-top .actions {
@@ -544,11 +561,11 @@ const TELEMETRY_KPI =
   }
 
   .hero-channels {
-    margin-top: 1.55rem;
+    margin-top: 1.1rem;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
     max-width: 100%;
   }
 
@@ -573,15 +590,15 @@ const TELEMETRY_KPI =
   }
 
   .hero-topo {
-    margin-top: clamp(2.1rem, 4vw, 3rem);
+    margin-top: clamp(1.4rem, 2.6vw, 2rem);
     min-width: 0;
   }
 
   .kpi-strip {
-    margin-top: 1rem;
+    margin-top: 0.85rem;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 0.85rem;
   }
 
   @media (width <= 60rem) {
@@ -597,11 +614,13 @@ const TELEMETRY_KPI =
   }
 
   .kpi-card {
-    padding: 1.1rem 1.25rem;
+    padding: 0.9rem 1.05rem;
+    display: flex;
+    flex-direction: column;
   }
 
   .kpi-val {
-    font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+    font-size: clamp(1.28rem, 1.8vw, 1.58rem);
     font-weight: 600;
     color: var(--fg);
     line-height: 1.1;
@@ -619,6 +638,11 @@ const TELEMETRY_KPI =
     font-size: 0.76rem;
     color: var(--fg-dim);
     line-height: 1.45;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
   /* Channel Cards */
@@ -730,12 +754,13 @@ const TELEMETRY_KPI =
     width: 6px;
     height: 6px;
     border-radius: 99px;
-    background: var(--line-strong);
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s ease, box-shadow 0.2s ease;
   }
 
   .feat-card:hover .feat-signal {
-    background: var(--accent);
+    opacity: 1;
     box-shadow: 0 0 8px var(--accent-glow);
   }
 
@@ -756,7 +781,7 @@ const TELEMETRY_KPI =
 
   /* Closing CTA Card */
   .cta-card {
-    padding: clamp(2.75rem, 6vw, 4.75rem) clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(2rem, 4.2vw, 3.2rem) clamp(1.25rem, 3vw, 2.25rem);
     text-align: center;
     background:
       radial-gradient(ellipse 65% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%),
@@ -764,21 +789,21 @@ const TELEMETRY_KPI =
   }
 
   .cta-card h2 {
-    margin-top: 1.15rem;
-    font-size: clamp(1.85rem, 3.6vw, 2.9rem);
-    line-height: 1.14;
+    margin-top: 0.95rem;
+    font-size: clamp(1.55rem, 2.8vw, 2.3rem);
+    line-height: 1.15;
   }
 
   .cta-sub {
-    margin: 1rem auto 0;
-    max-width: 38rem;
+    margin: 0.85rem auto 0;
+    max-width: 36rem;
     color: var(--fg-muted);
-    font-size: 0.98rem;
+    font-size: 0.93rem;
   }
 
   .cta-meta {
-    margin-top: 1.85rem;
-    font-size: 0.76rem;
+    margin-top: 1.4rem;
+    font-size: 0.74rem;
     color: var(--fg-dim);
   }
 </style>

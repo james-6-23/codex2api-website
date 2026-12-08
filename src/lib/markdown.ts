@@ -1,5 +1,5 @@
 import { Marked, type Tokens } from "marked";
-import { createHighlighter, type Highlighter } from "shiki";
+import { createHighlighter, type BundledLanguage, type Highlighter } from "shiki";
 import { DOC_ITEMS } from "@/content/docs";
 import { getLocalizedPath, type Language } from "@/i18n/routes";
 import { SITE_LINKS } from "@/lib/constants";
@@ -39,6 +39,36 @@ function getHighlighterInstance(): Promise<Highlighter> {
     langs: [...PRELOAD_LANGS],
   });
   return highlighterPromise;
+}
+
+export interface HighlightedToken {
+  content: string;
+  /** Inline CSS custom properties: `--shiki-light` / `--shiki-dark` (+ font-style when set). */
+  style: string;
+}
+
+/**
+ * Build-time, per-line dual-theme tokenization for hand-built code panels.
+ * Emits the same `--shiki-light` / `--shiki-dark` variables as Markdown code blocks,
+ * so theme switching stays pure CSS with zero client JS.
+ */
+export async function highlightLines(code: string, lang: string): Promise<HighlightedToken[][]> {
+  const highlighter = await getHighlighterInstance();
+  const loaded = new Set(highlighter.getLoadedLanguages());
+  const safeLang = (loaded.has(lang) ? lang : "text") as BundledLanguage | "text";
+  const { tokens } = highlighter.codeToTokens(code, {
+    lang: safeLang,
+    themes: { light: "github-light", dark: "github-dark" },
+    defaultColor: false,
+  });
+  return tokens.map((line) =>
+    line.map((tok) => ({
+      content: tok.content,
+      style: Object.entries(tok.htmlStyle ?? {})
+        .map(([k, v]) => `${k}:${v}`)
+        .join(";"),
+    })),
+  );
 }
 
 function normalizeLang(raw?: string): string {

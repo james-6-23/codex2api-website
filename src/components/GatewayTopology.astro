@@ -615,8 +615,8 @@ const CHANNELS = [
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1.1rem;
+    gap: 0.65rem;
+    padding: 0.58rem 0.95rem;
     border-bottom: 1px solid var(--line);
     background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 92%, var(--surface)), var(--surface-2));
   }
@@ -689,7 +689,7 @@ const CHANNELS = [
   }
 
   .topo-stage {
-    padding: clamp(0.75rem, 2vw, 1.35rem);
+    padding: clamp(0.6rem, 1.5vw, 1rem);
     background:
       radial-gradient(ellipse 64% 72% at 50% 50%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 76%),
       var(--surface);
@@ -699,8 +699,10 @@ const CHANNELS = [
 
   .topo-svg {
     width: 100%;
-    min-width: 680px;
+    max-width: 960px;
+    min-width: 660px;
     height: auto;
+    margin-inline: auto;
     display: block;
   }
 

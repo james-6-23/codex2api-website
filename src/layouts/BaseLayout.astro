@@ -67,7 +67,8 @@ const jsonLd = {
         try {
           stored = localStorage.getItem("c2a-color-scheme");
         } catch {}
-        const mode = stored === "light" ? "light" : "dark";
+        const systemLight = window.matchMedia?.("(prefers-color-scheme: light)").matches;
+        const mode = stored === "light" || stored === "dark" ? stored : systemLight ? "light" : "dark";
         const metaScheme = document.querySelector('meta[name="color-scheme"]');
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaScheme) metaScheme.content = mode;
@@ -170,8 +171,9 @@ const jsonLd = {
         }
       };
 
+      const systemLightQuery = matchMedia("(prefers-color-scheme: light)");
       const applyScheme = (override: "dark" | "light" | null) => {
-        const resolved = override ?? "dark";
+        const resolved = override ?? (systemLightQuery.matches ? "light" : "dark");
         if (metaScheme) metaScheme.content = resolved;
         root.dataset.theme = resolved === "light" ? "day" : "night";
         if (metaTheme) metaTheme.content = resolved === "light" ? "#f3f5f8" : "#07090d";
@@ -185,6 +187,11 @@ const jsonLd = {
       };
 
       applyScheme(getStoredScheme());
+
+      // Track OS appearance changes until the visitor picks a theme explicitly
+      systemLightQuery.addEventListener("change", () => {
+        if (!getStoredScheme()) applyScheme(null);
+      });
 
       themeBtn?.addEventListener("click", () => {
         const current = root.dataset.theme === "day" ? "light" : "dark";

@@ -293,7 +293,7 @@ export const translations: Record<Language, TranslationSchema> = {
     },
     hero: {
       versionBadge: "已发布",
-      slogan: "多渠道 AI 账号池与生产级统一网关",
+      slogan: "多渠道 AI 账号池\u200B与生产级统一网关",
       subtitle:
         "基于 Go + 嵌入式 React 19 控制台，将 Codex、Claude、Grok、Antigravity、Kiro 与 OpenCode 统一收敛为可观测、可调度的 OpenAI / Anthropic 兼容网关。",
       principles: [
@@ -313,7 +313,7 @@ export const translations: Record<Language, TranslationSchema> = {
     },
     channels: {
       badge: "MULTI-CHANNEL HUB",
-      title: "6 大上游渠道，一套网关统一纳管",
+      title: "6 大上游渠道，\u200B一套网关统一纳管",
       subtitle: "将不同上游抽象为独立渠道，统一共享路由、API Key 权限、计费统计、代理池与全链路监控",
       items: [
         {

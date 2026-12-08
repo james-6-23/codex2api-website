@@ -1,5 +1,6 @@
 ---
 import type { Language } from "@/i18n/routes";
+import { highlightLines, type HighlightedToken } from "@/lib/markdown";
 
 interface Props {
   lang: Language;
@@ -331,6 +332,12 @@ const PROTOCOLS: ProtocolSpec[] =
           ],
         },
       ];
+
+const REQUEST_TOKENS: Record<string, HighlightedToken[][]> = Object.fromEntries(
+  await Promise.all(
+    PROTOCOLS.map(async (p) => [p.id, await highlightLines(p.requestLines.map((l) => l.raw).join("\n"), "json")]),
+  ),
+);
 ---
 
 <div
@@ -395,8 +402,10 @@ const PROTOCOLS: ProtocolSpec[] =
 
             <div class="affinity-pill mono">{p.affinity}</div>
 
-            <pre class="bridge-pre"><code>{p.requestLines.map((line) => (
-              <span class="bridge-code-line">{line.raw}</span>
+            <pre class="bridge-pre"><code>{p.requestLines.map((line, i) => (
+              <span class="bridge-code-line">{(REQUEST_TOKENS[p.id]?.[i] ?? [{ content: line.raw, style: "" }]).map((tok) => (
+                <span class="tok" style={tok.style}>{tok.content}</span>
+              ))}</span>
             ))}</code></pre>
           </section>
 
@@ -803,6 +812,14 @@ const PROTOCOLS: ProtocolSpec[] =
     white-space: pre;
   }
 
+  .bridge-code-line .tok {
+    color: var(--shiki-dark, var(--fg));
+  }
+
+  :root[data-theme="day"] .bridge-code-line .tok {
+    color: var(--shiki-light, var(--fg));
+  }
+
   .bridge-overhead-badge {
     font-size: 0.7rem;
     color: var(--sig-ok);
@@ -912,7 +929,7 @@ const PROTOCOLS: ProtocolSpec[] =
 
   .egress-meta {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.7fr);
     gap: 0.5rem;
   }
 
@@ -940,9 +957,8 @@ const PROTOCOLS: ProtocolSpec[] =
     font-size: 0.76rem;
     font-weight: 600;
     color: var(--fg);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .egress-stat dd.egress-ok {
