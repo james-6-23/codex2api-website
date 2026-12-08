@@ -26,7 +26,7 @@ export function getChangelogIndex(): ChangelogIndex {
 }
 
 export function getLatestVersion(): string {
-  return getChangelogIndex().latest ?? "3.2.6";
+  return getChangelogIndex().latest ?? "3.2.8";
 }
 
 export function readChangelogVersion(version: string): string {

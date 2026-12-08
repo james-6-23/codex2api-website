@@ -322,15 +322,15 @@ OpenAI Responses 中转账号默认仍用 HTTP POST `/v1/responses`。账号设�
 
 **端点:** `POST /v1/images/generations`
 
-**说明:** OpenAI Images 兼容入口。外部请求使用 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst` 或 `gpt-image-2.6`（支持日期快照及 `-2k` / `-4k` 档位后缀），内部按 `CLIProxyAPI/` 与 `sub2api/` 的链路转换为 Codex `/responses`：主模型默认 `gpt-5.6-luna`（优先使用「系统设置 → Codex → 生图设置」中的文本模型，未配置时沿用环境变量 `CODEX_IMAGES_MAIN_MODEL`；被上游拒绝时按 `gpt-5.5` → `gpt-5.6-terra` → `gpt-5.6-sol` → `gpt-6-astra` 顺序换驱动重试），图像模型写入 `tools[0].model`。
+**说明:** OpenAI Images 兼容入口。外部请求使用 `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`gpt-image-2.6-flare`、`gpt-image-2.6-sunburst` 或 `gpt-image-2.6`（支持日期快照及 `-2k` / `-4k` 档位后缀），默认按 `CLIProxyAPI/` 与 `sub2api/` 的链路转换为 Codex `/responses`：主模型默认 `gpt-5.6-luna`（优先使用「系统设置 → Codex → 生图设置」中的文本模型，未配置时沿用环境变量 `CODEX_IMAGES_MAIN_MODEL`；被上游拒绝时按 `gpt-5.5` → `gpt-5.6-terra` → `gpt-5.6-sol` → `gpt-6-astra` 顺序换驱动重试），图像模型写入 `tools[0].model`。
 
-Images 入口及后台生图自动构造的 Codex 请求不强制 `reasoning.effort`，由上游选择默认值，避免显式 effort 被作为图片 complexity 拒绝。`reasoning.summary`、加密 reasoning 元数据及图片工具的 `quality` 参数保持原有语义。
+桥接模式和后台生图自动构造的 Codex 请求不强制 `reasoning.effort`，由上游选择默认值，避免显式 effort 被作为图片 complexity 拒绝。`reasoning.summary`、加密 reasoning 元数据及图片工具的 `quality` 参数保持原有语义。
 
-Codex/GPT 图片生成与编辑在 `stream=false` 或省略 `stream` 时，只返回最终 JSON，不发送 HTTP `102 Processing` 或提前提交 HTTP 200；`stream=true` 仍使用原有 SSE 心跳。`DOWNSTREAM_HTTP_KEEPALIVE_INTERVAL` 不再为这两个入口的 Codex/GPT 非流式分支提供保活。客户端和反向代理仍需给完整生成时长足够的等待/空闲超时；需要异步调用时可使用下文的图片任务接口。Grok 图片分支不受此例外影响，仍保留既有 102 行为。
+桥接模式下，Codex/GPT 图片生成与编辑在 `stream=false` 或省略 `stream` 时，只返回最终 JSON，不发送 HTTP `102 Processing` 或提前提交 HTTP 200；`stream=true` 仍使用原有 SSE 心跳。`DOWNSTREAM_HTTP_KEEPALIVE_INTERVAL` 不再为这两个入口的 Codex/GPT 非流式分支提供保活。客户端和反向代理仍需给完整生成时长足够的等待/空闲超时；需要异步调用时可使用下文的图片任务接口。Grok 图片分支不受此例外影响，仍保留既有 102 行为。
 
 GPT Image 2.5 / 2.6 支持 `auto`、`low`、`medium`、`high`、`xhigh`、`max`。质量参数原样传给图片工具；工作台切回旧型号时会将 `xhigh` / `max` 调整为 `high`。省略模型仍默认使用 `gpt-image-2`。`-2k` / `-4k` 是本项目的尺寸与超分别名，发往上游前会剥掉该后缀。
 
-公共 Images 生图和编辑接口对有明确目标宽高的 `-2k` / `-4k` 输出支持 `upscale_fit`（JSON 字段或编辑表单字段）。默认 `pad` 保留完整构图并按需补透明边。传 `cover` 时居中裁剪并铺满目标画布。该参数仅用于网关后处理。
+桥接模式下，公共 Images 生图和编辑接口对有明确目标宽高的 `-2k` / `-4k` 输出支持 `upscale_fit`（JSON 字段或编辑表单字段）。默认 `pad` 保留完整构图并按需补透明边。传 `cover` 时居中裁剪并铺满目标画布。该参数仅用于网关后处理。
 
 
 直接使用 `/v1/responses` 时，文本主控放在顶层 `model`，图片模型放在 `tools[].model`；显式文本主控优先于后台生图设置及 `CODEX_IMAGES_MAIN_MODEL`。顶层 `model` 直接填图像模型时，则使用后台配置的文本主控。工具模型省略时仍补为 `gpt-image-2`。
@@ -348,6 +348,15 @@ Images 入口的 2.5/2.6 token 计费区分文本输入、图片输入与各自�
   "response_format": "b64_json"
 }
 ```
+
+#### Codex 原生图片模式
+
+管理员开启 `codex_images_native_enabled` 后，外部 GPT 图片生成和编辑使用官方 Codex OAuth 账号池。网关分别向 `/backend-api/codex/images/generations` 和 `/backend-api/codex/images/edits` 发送 HTTP POST。API Key、预算、并发限制和显式模型映射仍然生效。工作台及异步任务使用原有桥接流程。协议依据为 [Codex rust-v0.173.0 的 Images 客户端](https://github.com/openai/codex/blob/rust-v0.173.0/codex-rs/codex-api/src/endpoint/images.rs)。
+
+- 生成接受 JSON。编辑接受 JSON 的 `images[].image_url`，或 multipart 文件字段 `image` / `image[]`；上传文件按顺序转成 JSON 图片引用。原始提示词和显式的 `quality`、`size`、`output_format` 等参数发往上游。
+- 同步响应使用 `data[].b64_json`。`stream=false` 和 `response_format=b64_json` 可以省略，这两个参数由网关处理。流式、`partial_images`、`response_format=url`、遮罩、`file_id`、网关尺寸别名 `-2k` / `-4k` 和 `upscale_fit` 在此模式下会返回 HTTP 400。指定尺寸请使用基础图片模型并填写 `size`。
+- 上游最终响应保留状态码、响应体及上游返回的 `x-request-id` 和 `x-codex-imagegen-request-id`。没有符合条件的账号时返回 503；上游不支持请求时，调用方会收到错误。连接中断且处理结果不明时，网关结束此次调用，避免重复生成。
+- 用量详情分别展示请求模型、实际发送的图片模型和上游报告的图片模型。通用响应字段 `model` 单独展示；上游省略专用图片模型字段时显示“未报告”，省略 token 用量时仅记录可观察到的图片数量。桥接请求另外记录调用图片工具的文本模型。
 
 #### Grok 生图（grok-imagine 系列）
 
@@ -403,7 +412,7 @@ Images 入口的 2.5/2.6 token 计费区分文本输入、图片输入与各自�
 
 **端点:** `POST /v1/images/edits`
 
-**说明:** 支持 JSON `images[].image_url` 和 multipart `image` / `image[]` 上传。`mask.image_url` 或 multipart `mask` 可用于遮罩编辑（遮罩仅 gpt-image 系列支持）。
+**说明:** 支持 JSON `images[].image_url` 和 multipart `image` / `image[]` 上传。`mask.image_url` 或 multipart `mask` 可用于遮罩编辑（适用于 gpt-image 桥接模式）。
 
 **JSON 请求示例:**
 
@@ -553,7 +562,16 @@ curl 'https://your-host/v1/images/jobs/42/result' \
 
 **端点:** `GET /v1/models`
 
-**说明:** 获取支持的模型列表。
+**说明:** 获取当前 API Key 可见的模型。第三方客户端可读取每个 `data[]` 条目上的两个可选字段来生成推理强度菜单，无需额外参数。
+
+| 字段 | 含义 |
+| --- | --- |
+| `supported_reasoning_levels` | 可选档位，例如 `[{"effort":"low","description":"Low reasoning"},{"effort":"high","description":"High reasoning"}]`。客户端将选中的 `effort` 用于 Chat Completions 的 `reasoning_effort` 或 Responses 的 `reasoning.effort`。 |
+| `default_reasoning_level` | 已公布档位中的默认项。字段缺失时，客户端可保留“上游默认”，并在调用时省略 Effort。 |
+
+对 Codex 和 Grok，同一模型能路由到多个账号时，只公布各账号共同声明、且网关可按所选值转发的档位。默认值也须一致。若有可路由账号缺少档位记录、凭据已更换或没有共同档位，条目仍然可见，两个字段省略。省略表示网关无法为这个 Key 给出可选菜单；`none` 只有被明确列出时才是可选档位。Antigravity 的分档模型按该 Key 能访问的实际变体生成菜单。
+
+普通列表只读取已有的账号能力记录。升级前的 Codex 快照可能合并了多次观察，需等待各候选账号重新获取清单；也可使用后台已有的逐账号模型同步。之后客户端重新加载模型即可读取已确认的档位。带 `client_version` 的请求继续返回 Codex 专用的 `models[]` 清单。
 
 **响应示例:**
 
@@ -690,6 +708,40 @@ Codex 的流式 remote compact v2（`POST /v1/responses`，`stream:true`，`inpu
 `PUT /api/admin/intelligence-check/settings` 支持 `adaptive_enabled`、`pause_initial_seconds`、`pause_max_seconds`、`recovery_initial_seconds`、`recovery_min_seconds`。仍需提交当前 `revision` 和完整设置。字段语义、边界与兼容规则见 [自适应降智检测](INTELLIGENCE_BACKOFF.md)。检测 bars 增加 `probe_phase`、`next_interval_seconds`、`passed_streak`、`next_due_at`，用于展示退避或恢复确认进度。账号限流或额度耗尽、自动检测正在等待恢复时，`probe_phase` 为 `quota_wait` 且不返回 `next_due_at`。
 
 ### 账号管理
+
+#### OpenAI Responses 中转账号
+
+- `POST /api/admin/accounts/openai-responses`：创建 API Key 中转账号。
+- `PATCH /api/admin/accounts/:id/openai-responses`：更新该账号的连接配置。
+- `POST /api/admin/accounts/openai-responses/models`：预览上游模型列表，不保存账号配置。
+
+创建和更新请求支持以下身份字段：
+
+| 字段 | 允许值 | 说明 |
+|------|------|------|
+| `responses_identity_mode` | `codex`、`api` | `codex` 保持已有 Codex 兼容行为；`api` 不注入网关生成的 Codex 身份头和安装标识 metadata。创建时省略默认为 `codex`；更新时省略保留已有值；非法值返回 `400` |
+| `codex_client_metadata_mode` | `auto`、`always`、`off` | Codex 安装标识策略，仅在 `codex` 身份模式生效；`api` 模式仍保存原值 |
+| `codex_passthrough_mode` | `off`、`auto`、`always` | Codex 兼容模式的客户端身份透传策略；`api` 模式不使用该策略，仍保留实际调用方的身份信息 |
+| `responses_upstream_transport` | `http`、`websocket` | 上游传输方式，默认 `http`，独立于身份模式 |
+
+创建普通 API 中转账号的请求示例：
+
+```json
+{
+  "name": "Standard API",
+  "base_url": "https://api.openai.com",
+  "api_key": "YOUR_UPSTREAM_API_KEY",
+  "models": ["your-model"],
+  "proxy_url": "",
+  "responses_identity_mode": "api"
+}
+```
+
+账号详情（含 `include_details=true` 的列表）返回 `responses_identity_mode`，可按原值保存和读回。升级前没有此字段的账号继续使用 `codex`。
+
+模型列表预览请求也接受 `responses_identity_mode`。传入 `account_id` 时，省略该字段会继承账号已保存的值；新账号预览省略时使用 `codex`。预览显式指定的模式仅作用于此次模型获取，不修改现有账号。
+
+普通 API 模式保留实际调用方携带的身份头和 metadata，已有的调用方身份优先于账号身份类自定义头。它适用于 HTTP/SSE、上游 WebSocket、compact、账号测试和模型获取；从 Chat Completions 转入该账号的请求同样适用。此选项不改变 Codex OAuth 流程、上游授权或计费规则，也不代表全字段原样透传。界面和设置交互见[配置说明](CONFIGURATION.md#openai-responses-中转账号的请求身份)。
 
 #### HTML 动画降智检测
 

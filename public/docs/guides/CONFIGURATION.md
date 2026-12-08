@@ -10,6 +10,7 @@
   - [Responses 上下文缓存](#responses-上下文缓存)
   - [调度配置](#调度配置)
   - [代理配置](#代理配置)
+  - [OpenAI Responses 中转账号的请求身份](#openai-responses-中转账号的请求身份)
   - [WebSocket 连接池与 1009 降级](#websocket-连接池与-1009-降级)
 - [API Key 模型周请求次数预算](#api-key-模型周请求次数预算)
 - [模型与价格自动更新](#模型与价格自动更新)
@@ -241,7 +242,9 @@ Codex 默认按客户端请求转发顶层 `request_country`。如果部署需�
 
 管理 API `PUT /api/admin/settings` 使用 `codex_images_main_model` 字段，空字符串表示「使用部署默认值」。优先级为：后台配置 → `CODEX_IMAGES_MAIN_MODEL` → 内置 `gpt-5.6-luna`。`GET /api/admin/settings` 同时返回只读的 `codex_images_default_main_model`，用于展示部署默认值。模型名称长度不超过 128 字节，不含空白或控制字符，不能填 `gpt-image-*` 图像模型。
 
-设置覆盖管理与公开生图工作台、`/v1/images/generations`、`/v1/images/edits`，以及顶层 `model` 填写图像模型的 `/v1/responses` 请求。原生 Responses 请求若显式填写文本 `model`，则继续使用该模型。图像模型由工作台或 API 请求选择；Images 链路在上游明确拒绝文本驱动时仍会按现有候选顺序重试。
+文本驱动设置覆盖管理与公开生图工作台、`/v1/images/generations`、`/v1/images/edits`，以及顶层 `model` 填写图像模型的 `/v1/responses` 请求。原生 Responses 请求若显式填写文本 `model`，则继续使用该模型。图像模型由工作台或 API 请求选择；Images 链路在上游明确拒绝文本驱动时仍会按现有候选顺序重试。
+
+同一页的「使用 Codex 原生图片接口」仅作用于外部同步 GPT 图片生成和编辑。通过管理 API 发送 `{"codex_images_native_enabled":true}` 即可开启，保存后新请求生效；设为 `false` 恢复默认桥接。原生请求只选可用的官方 OAuth 账号，直接发送到 Codex 图片端点；工作台、异步任务和 Responses 接口继续使用各自的处理流程。支持的格式见 [Codex 原生图片模式](API.md#codex-原生图片模式)。
 
 ### Codex 客户端版本
 
@@ -424,6 +427,23 @@ Claude / Grok / Antigravity 等中继型账号不经 Resin，始终按第 2、3 
 | `skip_warm_tier` | bool | false | 跳过 warm 层级；仅把 warm 提升为 healthy，不覆盖 risky/banned |
 
 账号列表的批量编辑支持分数偏置、基础并发、调度优先级、标签和分组。勾选某个数值字段但保持输入为空时，会发送 `null`，将该字段重置为继承值或默认值；未勾选的字段保持不变。
+
+### OpenAI Responses 中转账号的请求身份
+
+在账号页添加或编辑 OpenAI Responses 中转账号时，可通过「请求身份模式」设置账号凭据字段 `responses_identity_mode`。该设置仅影响此类 API Key 中转账号，Codex OAuth 账号保持原有行为。
+
+| 值 | 界面选项 | 行为 |
+|------|------|------|
+| `codex` | Codex 兼容（默认） | 保持现有 Codex 请求身份构造，并沿用 Codex 安装标识、身份透传设置。已有账号未保存此字段时也使用该模式 |
+| `api` | 普通 API | 不添加网关生成的 Codex 身份头或安装标识 metadata；保留实际调用方携带的身份和 metadata |
+
+普通 API 模式下，「Codex 安装标识」与「Codex 身份透传」设置不参与请求构造，但已保存的值不会被清除；切回 Codex 兼容后恢复生效。实际调用方已有的身份标记优先于账号自定义头，不会因选择普通 API 或设置空自定义头而被抹除。其他自定义头继续按原有规则处理。
+
+该模式覆盖此账号的 HTTP/SSE、上游 WebSocket、compact、模型获取和账号测试；Chat Completions 请求转入此账号时也使用该模式。可选的 Sub2API 倍率探针复用同一请求头构造逻辑。`responses_upstream_transport` 独立控制传输方式，两种身份模式均可选择 HTTP 或 WebSocket。
+
+普通 API 模式的上游 WebSocket 按实际握手身份隔离独立请求；显式携带 `previous_response_id` 续接父响应时，若其他身份和控制字段不变，仅 `X-Client-Request-Id` 改变，可继续使用父响应的存活连接，并保留其最初的握手头。父连接已经断开、过期或被回收时，仍按现有完整历史回放规则处理。
+
+此设置只控制网关生成的身份信息，不保证 Responses 的所有字段原样透传，也不改变上游认证、模型权限或计费规则。管理 API 字段与默认值见 [OpenAI Responses 中转账号](API.md#openai-responses-中转账号)。
 
 ### 分组级基础并发
 
