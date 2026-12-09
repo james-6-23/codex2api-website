@@ -404,7 +404,7 @@ const TELEMETRY_KPI =
   </section>
 
   <!-- 8. FAQ -->
-  <section id="faq" class="band" aria-labelledby="faq-heading">
+  <section id="faq" class="band band--seamless" aria-labelledby="faq-heading">
     <div class="shell">
       <div class="sec-head">
         <span class="sec-tag" data-sweep>FAQ</span>
@@ -430,7 +430,7 @@ const TELEMETRY_KPI =
   </section>
 
   <!-- 9. Closing CTA -->
-  <section class="band">
+  <section class="band band--seamless">
     <div class="shell">
       <div class="spot-card cta-card" data-reveal>
         <span class="sec-tag" style="margin-inline:auto">{t.hero.stackNote}</span>
@@ -582,21 +582,44 @@ const TELEMETRY_KPI =
     align-items: center;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.42rem;
-    padding: 0.3rem 0.78rem;
+    gap: 0.44rem;
+    padding: 0.34rem 0.84rem;
     border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.28);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(14, 19, 31, 0.4) 100%
+    );
+    backdrop-filter: blur(14px) saturate(1.7);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
     font-size: 0.78rem;
     color: var(--fg-muted);
-    box-shadow: var(--shadow-sm);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 6px 16px -8px rgba(0, 0, 0, 0.52);
     max-width: 100%;
-    transition: border-color 0.16s ease, color 0.16s ease;
+    transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-mechanical);
   }
 
   .hero-badge:hover {
-    border-color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.28));
     color: var(--fg);
+    transform: translateY(-1px);
+  }
+
+  :root[data-theme="day"] .hero-badge {
+    border-color: rgba(255, 255, 255, 0.86);
+    border-bottom-color: rgba(15, 23, 42, 0.11);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(238, 243, 251, 0.56) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      0 6px 14px -8px rgba(15, 23, 42, 0.14);
   }
 
   .badge-sep {
@@ -606,20 +629,44 @@ const TELEMETRY_KPI =
   .hero-gh {
     display: inline-flex;
     align-items: center;
-    padding: 0.3rem 0.72rem;
+    padding: 0.34rem 0.78rem;
     border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--surface-2);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(14, 19, 31, 0.34) 100%
+    );
+    backdrop-filter: blur(14px) saturate(1.7);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
     font-size: 0.74rem;
     color: var(--fg-muted);
     white-space: nowrap;
     max-width: 100%;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 6px 16px -8px rgba(0, 0, 0, 0.48);
+    transition: color 0.15s ease, border-color 0.15s ease, transform 0.16s var(--ease-mechanical);
   }
 
   .hero-gh:hover {
     color: var(--fg);
-    border-color: var(--line-strong);
+    border-color: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
+
+  :root[data-theme="day"] .hero-gh {
+    border-color: rgba(255, 255, 255, 0.84);
+    border-bottom-color: rgba(15, 23, 42, 0.1);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(235, 241, 250, 0.5) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.94),
+      0 6px 14px -8px rgba(15, 23, 42, 0.12);
   }
 
   .hero-title {
@@ -1075,11 +1122,61 @@ const TELEMETRY_KPI =
     overflow: hidden;
   }
 
-  /* Channel Cards */
+  /* Channel Cards — Glass Finish + Brand Accent Aura */
   .ch-card {
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-top-color: color-mix(in srgb, var(--ch-accent, var(--accent)) 32%, rgba(255, 255, 255, 0.24));
+    background:
+      radial-gradient(
+        ellipse 82% 55% at 12% 0%,
+        color-mix(in srgb, var(--ch-accent, var(--accent)) 11%, transparent) 0%,
+        transparent 72%
+      ),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(12, 17, 27, 0.56) 100%);
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 12px 28px -16px rgba(0, 0, 0, 0.65);
+    transition:
+      transform 0.22s var(--ease-mechanical),
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .ch-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--ch-accent, var(--accent)) 44%, rgba(255, 255, 255, 0.24));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 20px 40px -18px rgba(0, 0, 0, 0.72),
+      0 0 32px -12px color-mix(in srgb, var(--ch-accent, var(--accent)) 36%, transparent);
+  }
+
+  :root[data-theme="day"] .ch-card {
+    border-color: rgba(255, 255, 255, 0.85);
+    border-bottom-color: rgba(15, 23, 42, 0.11);
+    background:
+      radial-gradient(
+        ellipse 82% 55% at 12% 0%,
+        color-mix(in srgb, var(--ch-accent, var(--accent)) 11%, transparent) 0%,
+        transparent 72%
+      ),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(242, 246, 252, 0.62) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 12px 26px -16px rgba(15, 23, 42, 0.16);
+  }
+
+  :root[data-theme="day"] .ch-card:hover {
+    border-color: color-mix(in srgb, var(--ch-accent, var(--accent)) 38%, rgba(255, 255, 255, 0.95));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 18px 36px -16px rgba(15, 23, 42, 0.2),
+      0 0 28px -10px color-mix(in srgb, var(--ch-accent, var(--accent)) 28%, transparent);
   }
 
   .ch-bar {
@@ -1088,8 +1185,14 @@ const TELEMETRY_KPI =
     left: 0;
     right: 0;
     height: 2px;
-    background: var(--ch-accent, var(--accent));
-    opacity: 0.7;
+    background: linear-gradient(90deg, var(--ch-accent, var(--accent)), transparent 88%);
+    opacity: 0.75;
+    transition: opacity 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .ch-card:hover .ch-bar {
+    opacity: 1;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ch-accent, var(--accent)) 75%, transparent);
   }
 
   .ch-top {
@@ -1108,12 +1211,19 @@ const TELEMETRY_KPI =
   .ch-icon-box {
     width: 2.35rem;
     height: 2.35rem;
-    border-radius: 9px;
-    border: 1px solid var(--line-strong);
-    background: var(--surface-2);
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--ch-accent, var(--accent)) 24%, var(--line-strong));
+    background: color-mix(in srgb, var(--ch-accent, var(--accent)) 10%, var(--surface-2));
     display: inline-grid;
     place-items: center;
     flex: none;
+    transition: transform 0.2s var(--ease-mechanical), box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .ch-card:hover .ch-icon-box {
+    transform: translateY(-1px) scale(1.04);
+    border-color: color-mix(in srgb, var(--ch-accent, var(--accent)) 52%, transparent);
+    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ch-accent, var(--accent)) 50%, transparent);
   }
 
   .ch-ident h3 {
@@ -1158,11 +1268,45 @@ const TELEMETRY_KPI =
     border-radius: 6px;
   }
 
-  /* Feature Cards */
+  /* Feature Cards — Glass Finish */
   .feat-card {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-top-color: rgba(255, 255, 255, 0.22);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.065) 0%,
+      rgba(12, 17, 27, 0.54) 100%
+    );
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 12px 28px -16px rgba(0, 0, 0, 0.62);
+    transition: transform 0.2s var(--ease-mechanical), border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .feat-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 36%, rgba(255, 255, 255, 0.22));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 18px 34px -16px rgba(0, 0, 0, 0.68);
+  }
+
+  :root[data-theme="day"] .feat-card {
+    border-color: rgba(255, 255, 255, 0.85);
+    border-bottom-color: rgba(15, 23, 42, 0.1);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(241, 245, 252, 0.6) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.98),
+      0 12px 24px -16px rgba(15, 23, 42, 0.14);
   }
 
   .feat-top {
@@ -1209,13 +1353,35 @@ const TELEMETRY_KPI =
     margin-top: 1.25rem;
   }
 
-  /* Closing CTA Card */
+  /* Closing CTA Card — Aurora Glass Stage */
   .cta-card {
-    padding: clamp(2rem, 4.2vw, 3.2rem) clamp(1.25rem, 3vw, 2.25rem);
+    padding: clamp(2.25rem, 4.6vw, 3.5rem) clamp(1.35rem, 3.2vw, 2.5rem);
     text-align: center;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.3);
     background:
-      radial-gradient(ellipse 65% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 72%),
-      var(--surface);
+      radial-gradient(ellipse 68% 60% at 50% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 72%),
+      radial-gradient(ellipse 52% 48% at 80% 100%, color-mix(in srgb, var(--sig-cyan) 12%, transparent), transparent 72%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(11, 16, 28, 0.58) 100%);
+    backdrop-filter: blur(20px) saturate(1.75);
+    -webkit-backdrop-filter: blur(20px) saturate(1.75);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+      0 26px 60px -24px rgba(0, 0, 0, 0.78);
+  }
+
+  :root[data-theme="day"] .cta-card {
+    border-color: rgba(255, 255, 255, 0.9);
+    border-bottom-color: rgba(15, 23, 42, 0.12);
+    background:
+      radial-gradient(ellipse 68% 60% at 50% 0%, rgba(59, 130, 246, 0.13), transparent 72%),
+      radial-gradient(ellipse 52% 48% at 80% 100%, rgba(14, 116, 144, 0.09), transparent 72%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(236, 242, 252, 0.64) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      0 22px 50px -22px rgba(15, 23, 42, 0.18);
   }
 
   .cta-card h2 {

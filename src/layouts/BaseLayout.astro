@@ -109,6 +109,18 @@ const jsonLd = {
     </main>
     <SiteFooter lang={lang} />
 
+    <button
+      type="button"
+      class="back-to-top"
+      data-back-to-top
+      aria-label={lang === "zh" ? "回到顶部" : "Back to top"}
+      title={lang === "zh" ? "回到顶部" : "Back to top"}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </svg>
+    </button>
+
     <script>
       import { bootChoreography } from "@/scripts/choreography";
 
@@ -117,6 +129,13 @@ const jsonLd = {
 
       // 2. Floating topbar auto-hide on scroll down, instant reveal on mouse top edge / touch scroll-up / focus
       const bar = document.querySelector<HTMLElement>(".topbar-wrap");
+      const topBtn = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
+      if (topBtn) {
+        topBtn.addEventListener("click", () => {
+          const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        });
+      }
       if (bar) {
         let hoverTop = false;
         let lastY = scrollY;
@@ -126,6 +145,7 @@ const jsonLd = {
           const visible =
             !(scrollY > innerHeight * 0.28) || hoverTop || scrollUp || bar.querySelector(":focus-visible") !== null;
           bar.classList.toggle("is-hidden", !visible);
+          topBtn?.classList.toggle("is-visible", scrollY > innerHeight * 0.65);
         };
         addEventListener(
           "scroll",
