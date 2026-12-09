@@ -461,6 +461,30 @@ kbd,
   right: -0.32rem;
 }
 
+/* Seamless natural section blending (no hard horizontal border, crosshairs, or tonal seam) */
+.band + .band.band--seamless {
+  border-top: none;
+  background: radial-gradient(
+    ellipse 68% 52% at 50% 48%,
+    color-mix(in srgb, var(--accent) 3.5%, transparent) 0%,
+    transparent 72%
+  );
+}
+
+:root[data-theme="day"] .band + .band.band--seamless {
+  background: radial-gradient(
+    ellipse 68% 52% at 50% 48%,
+    color-mix(in srgb, var(--accent) 2.5%, transparent) 0%,
+    transparent 72%
+  );
+}
+
+.band + .band.band--seamless .shell::before,
+.band + .band.band--seamless .shell::after {
+  content: none;
+  display: none;
+}
+
 /* ==========================================================================
    Floating Glass Pill Navigation Bar
    ========================================================================== */
@@ -495,18 +519,63 @@ kbd,
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  border-radius: 12px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface-glass);
-  backdrop-filter: saturate(1.7) blur(18px);
-  -webkit-backdrop-filter: saturate(1.7) blur(18px);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 0.2s var(--ease-mechanical), border-color 0.2s var(--ease-mechanical);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(16, 22, 34, 0.36) 100%
+  );
+  backdrop-filter: saturate(1.85) blur(22px);
+  -webkit-backdrop-filter: saturate(1.85) blur(22px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.2s var(--ease-mechanical), border-color 0.2s var(--ease-mechanical), background 0.2s ease;
+}
+
+:root[data-theme="day"] .topbar {
+  border-color: rgba(255, 255, 255, 0.72);
+  border-bottom-color: rgba(15, 23, 42, 0.09);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(244, 247, 252, 0.4) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 10px 26px -12px rgba(15, 23, 42, 0.14);
 }
 
 .topbar-wrap.is-scrolled .topbar {
-  border-color: color-mix(in srgb, var(--fg) 20%, transparent);
-  box-shadow: var(--shadow-md);
+  border-color: rgba(255, 255, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(14, 19, 30, 0.48) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px -14px rgba(0, 0, 0, 0.68);
+}
+
+:root[data-theme="day"] .topbar-wrap.is-scrolled .topbar {
+  border-color: rgba(255, 255, 255, 0.82);
+  border-bottom-color: rgba(15, 23, 42, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(244, 247, 252, 0.5) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
+    0 14px 32px -14px rgba(15, 23, 42, 0.18);
 }
 
 .topbar-brand-cluster {
